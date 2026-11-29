@@ -63,6 +63,20 @@ Un portal con búsqueda difusa (miles de resultados para un término genérico) 
 
 Ante login, 2FA, CAPTCHA o aviso de bloqueo, pausar esa fuente, registrar el corte y avisar al usuario; no pedir ni escribir credenciales.
 
+### Get on Board: por comando, sin recorrer el portal (B37)
+
+Esta fuente no usa los pasos 1 a 6 ni §2: no navegar, no bajar páginas, no escribir scripts y no usar términos.
+
+1. `python -m agente0 getonboard listar > <archivo temporal>` y leer el archivo entero: una línea por aviso publicado en los tramos sin revisar y no conocido, de todas las categorías.
+2. Revisar todas las líneas y correr `getonboard leer <n> <n> ...` con los que podrían encajar con `intereses.md`; ante la duda, leer. Los de mal fit claro por el título no se leen.
+3. Puntuar según §3 y cerrar con **un solo** `getonboard registrar` (JSON por stdin):
+   ```json
+   {"evaluaciones": [{"n": 1, "criterios": {"<criterio>": {"puntaje": 0, "evidencia": "..."}}, "filtros": {"<filtro>": {"excluye": false, "motivo": ""}}, "brecha_principal": "..."}], "descartadas": [{"n": 2, "motivo": "..."}]}
+   ```
+   `evaluaciones`: los leídos que quedan como oportunidad; el texto literal, la URL y la vigencia los pone el código, no se copian. `descartadas`: solo los plausibles o leídos que no se registran; el resto cuenta como visto. El código rechaza puntuar lo que no se mostró con `leer` y no registra un aviso cerrado o sin verificar.
+4. La renta en USD del aviso sirve de evidencia para `remuneracion`; no es `renta_publicada` (otra unidad).
+5. Si el comando corta (portal caído o cambiado), informar; no completar a mano.
+
 ## 2. Verificar vigencia
 
 Cada candidata se verifica en la fuente oficial: portal corporativo, LinkedIn oficial, portal confiable, agregador, en ese orden. Entra como activa solo con botón Solicitar o Apply y sin aviso de cierre; si la fuente oficial dice cerrada, es cerrada aunque el agregador diga abierta.

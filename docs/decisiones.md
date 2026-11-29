@@ -2,6 +2,31 @@
 
 Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo descartado sin un motivo nuevo.
 
+## 2026-11-28 — B37: en Get on Board el código descubre y el modelo solo juzga
+
+- **Contexto**: el usuario 1 preguntó por qué buscar cuesta tanto. En B30 cada brazo escribió sus propios scripts de descarga y la cobertura dependió de lo que cada modelo decidió consultar.
+- **Elegido** (opción A del usuario 1): un comando fijo por fuente, partiendo por Get on Board (`python -m agente0 getonboard listar | leer | registrar`). Recorre todas las categorías por la API pública (sin términos), filtra por tramos pendientes, descarta lo conocido, muestra una línea por aviso y registra con el texto literal. El código no puntúa lo que no se mostró y no registra un aviso cerrado o sin verificar.
+- **Descartado**: (1) descubrir con búsqueda web genérica (no entra a lo que pide sesión y trae avisos cerrados); (2) filtrar automáticamente por título (puede perder vacantes; el modelo revisa la línea).
+- **Medición** (primera pasada, Sonnet, sobre copia sin historial de la fuente): USD 0,71 contra 1,25 en B30; 378 avisos de la ventana contra 286; 28 leídos completos contra 10; todo lo anterior aún abierto salió en el listado y las vacantes en común puntuaron casi igual. El listado son 22 pedidos y ~55 s sin tokens. El costo que queda es leer avisos completos y el arranque del subagente (~0,10). El gasto de una corrida diaria no está medido.
+- **Límites**: una sola corrida. Depende de la API y de dos textos de la página del aviso; si cambian, el comando corta o deja el aviso sin verificar.
+- **Condición para reabrir**: que en la primera semana de uso no baje el costo diario, o que aparezca una vacante afín del portal que el listado no traiga.
+- **Siguiente, sin aprobar**: mismo esquema en las otras fuentes web sin sesión (Chiletrabajos, Take a Luk, Himalayas).
+
+## 2026-11-27 — B30: Haiku y Sonnet con esfuerzo bajo contra Sonnet al buscar en una fuente
+
+- **Diseño** (el usuario 1 eligió 30 días completos y tres brazos): Get on Board (riesgo bajo, sin login ni Chrome). Cada brazo corrió sobre una copia de los datos sin el historial de esa fuente; la carpeta real quedó en solo lectura durante la prueba y se verificó sin cambios. Antes de correr se agregó una medida secundaria (vacantes cercanas al umbral, «tengo» ≥ 55 y «quiero» ≥ 50), porque se esperaba que quizá ninguna lo superara.
+
+| Brazo | USD | Avisos de la ventana revisados | Oportunidades | Sobre umbral | Texto guardado | Requisitos del aviso en pantalla |
+|---|---|---|---|---|---|---|
+| Sonnet | 1,25 | 286 (términos y categorías) | 7 | 0 | completo (215 de 224 frases literales) | 100 % |
+| Haiku | 0,46 | no cubrió la ventana (usó categorías, sin consultas por término) | 14 | 0 | 6 % del aviso (17 de 24 frases) | ~12 % |
+| Sonnet, esfuerzo bajo | 0,46 | 53 (solo términos) | 4 | 0 | completo (119 de 123) | 100 % |
+
+- **Veredicto**: ningún brazo dejó vacantes sobre el umbral, así que el criterio principal («no pierde ninguna que Sonnet dejó sobre el umbral») queda sin comprobar. **Haiku no pasa**: puntuó y decidió filtros sin leer los requisitos (en un aviso no excluyó pese a un requisito obligatorio que Sonnet sí vio), guardó fragmentos declarando el recorte en 1 de 14 y no registró las consultas; no se detectaron datos inventados. Como el umbral ya no condiciona el auto-envío (B18), una exclusión que falta puede terminar en una postulación. **Sonnet con esfuerzo bajo** cumple costo (36 %), lectura y registro, con menor cobertura.
+- **Otros hallazgos**: (1) la misma vacante, puntuada cuatro veces, dio «tengo» 54–64 y «quiero» 60–66: el ruido del puntaje es del orden de la distancia al umbral. (2) La cobertura dependió de lo que cada modelo decidió consultar, no de la skill. (3) Las 3 vacantes antiguas que ningún brazo encontró ya estaban cerradas.
+- **Límites**: una corrida por brazo, una sola fuente. Requisitos en pantalla es una aproximación (fragmentos del texto de requisitos presentes en las respuestas de las herramientas).
+- **Pendiente de decidir**: (A, recomendada) antes de cambiar, comparar solo el puntaje: re-puntuar con Sonnet y con esfuerzo bajo las vacantes guardadas sobre el umbral y otras de control, sin tocar portales; (B) adoptar ya esfuerzo bajo en las fuentes web de riesgo bajo, fijando en la skill qué consultas se hacen en cada una.
+
 ## 2026-11-27 — Segunda corrida `/postular100`
 
 - **Resultado**: 5 envíos confirmados (2 con la sesión del usuario presente, 3 más tras desbloquear portales) y 1 sin verificar porque la sesión del portal expiró al enviar.

@@ -45,8 +45,16 @@
 > Objetivo: bajar el costo por proceso sin perder calidad. Línea base en `docs/tracking/consumo.md`. Cada prueba fija su criterio antes de correr y nada cambia de modelo o de comportamiento sin la aprobación del usuario 1.
 
 - [ ] **B30 · Comparación Haiku / Sonnet al buscar en una fuente** (aprobada el 2026-11-25): misma fuente, mismo tramo de fechas, cada subagente sobre su propia copia de los datos para que lo registrado por uno no figure como conocido para el otro. Brazos: Sonnet (como hoy), Haiku y, si el usuario lo quiere, Sonnet con esfuerzo bajo. Criterio para cambiar: no pierde ninguna vacante que Sonnet dejó sobre el umbral, respeta cupos y topes, no inventa datos de los avisos y cuesta menos de la mitad. (I:8 C:3 H:7 → 2.49)
-  - Claude: preparar las copias, elegir una fuente de riesgo bajo sin login (las corridas suman lecturas al mismo tope diario), lanzar los brazos, comparar vacantes, puntajes y costo, y presentar el resultado.
-  - Usuario: decidir si entra el tercer brazo y si se cambia el modelo según el resultado.
+  - Claude: hecho el 2026-11-27 con tres brazos (ver `decisiones.md`): Haiku no pasa; Sonnet con esfuerzo bajo cuesta 36 %, pero ningún brazo dejó vacantes sobre el umbral y el criterio principal quedó sin comprobar. Las copias de prueba siguen en la carpeta `_pruebas_b30` junto a los datos, fuera del repo; borrarlas al cerrar el ítem.
+  - Usuario: tercer brazo aprobado. Pendiente: decidir entre comparar solo el puntaje antes de cambiar (recomendado) o adoptar ya el esfuerzo bajo en las fuentes web de riesgo bajo.
+- [ ] **B38 · Medir la búsqueda por código en Get on Board en uso real** [dep: B37]: la primera corrida sobre los datos reales vuelve a listar los 30 días una vez; las siguientes muestran solo lo nuevo, y ese gasto diario no está medido. Criterio: una corrida diaria cuesta claramente menos que la mediana por fuente (1,12) y no aparece ninguna vacante afín del portal que el listado no traiga. (I:6 C:2 H:7 → 3.24)
+  - Claude: usar `getonboard` en la próxima búsqueda con un subagente «Buscar en Get on Board», medir la primera corrida y al menos una diaria, y anotarlo en `consumo.md`; si no baja, revisar qué se lee de cada aviso.
+  - Usuario: avisar si ve en el portal una vacante afín que no haya salido.
+- [ ] **B39 · Búsqueda por código en Chiletrabajos** [dep: B37]: mismo esquema (el código baja, filtra por fecha y descarta lo conocido; el modelo elige, lee y puntúa), partiendo por la fuente web sin sesión de más volumen. Sin API conocida: se lee el HTML, y un corte registrado indica que la paginación topa en 120 resultados, así que hay que ver cómo cubrir la ventana. Comparar costo y cobertura contra las corridas registradas. (I:7 C:4 H:6 → 1.62)
+  - Claude: reconocer el listado, sacar de `agente0/getonboard.py` lo común (listar, leer, registrar), escribir el módulo con sus pruebas de integración, actualizar la skill y medir sobre una copia.
+  - Usuario: aprobar que se use en las búsquedas reales según el resultado.
+- [ ] **B40 · Búsqueda por código en Himalayas y Take a Luk** [dep: B39]: las otras dos fuentes web sin sesión. Revisar primero si tienen API pública; en Take a Luk hay cortes registrados porque el sitio muestra como máximo 15 avisos por búsqueda. Si en alguna no se puede cubrir la ventana por código, se deja como está y se anota el motivo. (I:6 C:4 H:4 → 1.22)
+  - Claude: igual que en B39, una fuente a la vez.
 - [ ] **B31 · Medir por vacante explorada y el CV hecho en el principal**: `consumo procesos` hoy no cruza el registro de búsquedas (costo por resultado visto y por aviso leído) ni separa el CV adaptado sin subagente. (I:5 C:2 H:7 → 2.96)
   - Claude: agregar ambos al comando con sus pruebas.
 - [ ] **B32 · Reducir el contexto inicial**: cada sesión parte con ~54 k y cada subagente con ~37 k (19 % y 29 % de su gasto). Falta saber cuánto es de conectores y skills que este proyecto no usa y cuánto de las instrucciones. (I:7 C:2 H:5 → 2.96)
@@ -56,7 +64,7 @@
   - Claude: correr la comparación cuando venza un rango o toque renovar términos, abriendo las fuentes citadas.
   - Usuario: aprobar el cambio de modelo si cumple.
 - [ ] **B34 · Rediseñar la búsqueda según lo que rinde** [dep: B30, B31]: frecuencia por fuente según vacantes sobre el umbral por dólar, y separar descubrir (modelo barato, si B30 lo permite) de puntuar contra el perfil (Sonnet, sin navegador). (I:7 C:4 H:5 → 1.48)
-  - Claude: tabla de rendimiento por fuente y propuesta con su costo estimado.
+  - Claude: tabla de rendimiento por fuente y propuesta con su costo estimado. Separar descubrir de puntuar ya está hecho para Get on Board (B37, 2026-11-28); la réplica en las otras fuentes web sin sesión quedó en B39 y B40.
   - Usuario: aprobar qué fuentes bajan de frecuencia.
 - [ ] **B35 · Una operación por sesión**: comparar el costo de postular en una sesión limpia contra una larga y, si rinde, que el agente proponga `/clear` al terminar cada operación del menú. (I:8 C:2 H:5 → 3.16)
   - Claude: medir las próximas postulaciones y ajustar las skills si se confirma.
