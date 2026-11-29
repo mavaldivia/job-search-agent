@@ -11,6 +11,8 @@ from agente0.esquemas import Riesgo
 from agente0.ids import normalizar, url_canonica
 
 ARCHIVO = "busquedas/registro.jsonl"
+# Términos que recorren las búsquedas por código: la cobertura no depende de lo que el agente recuerde buscar.
+TERMINOS = "busquedas/terminos.json"
 
 
 class Consulta(BaseModel):
@@ -142,6 +144,26 @@ def vistas(raiz: Path) -> list[Vista]:
     return [e for e in _leer(raiz) if isinstance(e, Vista)]
 
 
+def terminos(raiz: Path) -> list[str]:
+    archivo = raiz / TERMINOS
+    return json.loads(archivo.read_text(encoding="utf-8")) if archivo.exists() else []
+
+
+def guardar_terminos(raiz: Path, lista: list[str]) -> list[str]:
+    """Reemplaza la lista completa; el mismo término con otras tildes o mayúsculas queda una vez."""
+    unicos = {}
+    for termino in TypeAdapter(list[str]).validate_python(lista):
+        if normalizar(termino):
+            unicos.setdefault(normalizar(termino), termino.strip())
+    if not unicos:
+        raise ValueError("la lista de términos no puede quedar vacía.")
+    archivo = raiz / TERMINOS
+    archivo.parent.mkdir(parents=True, exist_ok=True)
+    resultado = list(unicos.values())
+    archivo.write_text(json.dumps(resultado, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return resultado
+
+
 def pendiente(raiz: Path, fuente: str, consulta: str, hoy: date | None = None) -> list[Tramo]:
     """Fechas de publicación que esa consulta aún no revisó en esa fuente, dentro de la ventana de D10 (inclusive).
     Cada búsqueda cubre de `cubre_desde` hasta la víspera de su fecha; hoy siempre queda pendiente porque aún pueden
@@ -203,7 +225,9 @@ def resumen(raiz: Path) -> list[ResumenFuente]:
     return resultado
 
 
-def conocida(raiz: Path, url: str | None = None, empresa: str | None = None, cargo: str | None = None) -> Conocida | None:
+def conocida(
+    raiz: Path, url: str | None = None, empresa: str | None = None, cargo: str | None = None
+) -> Conocida | None:
     """Si la vacante ya está en las oportunidades o entre las vistas: por enlace, o por empresa y cargo (la misma
     vacante en otra fuente trae otro enlace). Es una pista para el agente, que compara y decide."""
     if not url and not (empresa and cargo):

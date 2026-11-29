@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from agente0 import busquedas, getonboard, oportunidades
+from agente0 import busquedas, descubrimiento, getonboard, oportunidades
 from agente0.datos import crear_estructura
 from agente0.fuentes import guardar
 from tests.test_cli_busqueda import _cli
@@ -108,14 +108,14 @@ def test_leer_entrega_el_texto_literal_sin_etiquetas(raiz):
 
     assert "Requisitos\n- Cinco años liderando equipos.\n- SQL avanzado." in texto
     assert "Dirigir la estrategia de datos." in texto and "<" not in texto
-    with pytest.raises(getonboard.GetOnBoardError, match="fuera del listado"):
+    with pytest.raises(descubrimiento.DescubrimientoError, match="fuera del listado"):
         getonboard.leer(raiz, [99], HOY)
 
 
 def test_no_se_puntua_un_aviso_sin_haberlo_leido(raiz):
     listado = getonboard.listar(raiz, portal(), HOY)
 
-    with pytest.raises(getonboard.GetOnBoardError, match="sin haberlo leído"):
+    with pytest.raises(descubrimiento.DescubrimientoError, match="sin haberlo leído"):
         getonboard.registrar(raiz, [juicio(numero(listado, "Acme"))], traer=portal(), hoy=HOY)
 
     assert oportunidades.listar(raiz) == [] and consultas(raiz) == []
@@ -138,7 +138,7 @@ def test_registrar_guarda_el_texto_literal_las_vistas_y_la_consulta(raiz):
     assert [v.motivo for v in busquedas.vistas(raiz)] == [f"seniority (publicada {HOY - timedelta(days=5)})"]
     [c] = consultas(raiz)
     assert (c["cubre_desde"], c["vistas"], c["lecturas"], c["nuevas"]) == ("2026-10-21", 3, 1, 2)
-    with pytest.raises(getonboard.GetOnBoardError, match="ya se registró"):
+    with pytest.raises(descubrimiento.DescubrimientoError, match="ya se registró"):
         getonboard.registrar(raiz, traer=portal(), hoy=HOY)
 
 
@@ -176,7 +176,7 @@ def test_un_aviso_sin_vigencia_verificada_no_se_registra(raiz, pagina, motivo):
     ],
 )
 def test_si_el_portal_cambia_se_corta_sin_dar_nada_por_revisado(raiz, sitio):
-    with pytest.raises(getonboard.GetOnBoardError):
+    with pytest.raises(descubrimiento.DescubrimientoError):
         getonboard.listar(raiz, sitio, HOY)
 
     assert consultas(raiz) == []
@@ -185,7 +185,7 @@ def test_si_el_portal_cambia_se_corta_sin_dar_nada_por_revisado(raiz, sitio):
 def test_un_listado_de_otro_dia_no_sirve(raiz):
     getonboard.listar(raiz, portal(), HOY)
 
-    with pytest.raises(getonboard.GetOnBoardError, match="listado de hoy"):
+    with pytest.raises(descubrimiento.DescubrimientoError, match="listado de hoy"):
         getonboard.leer(raiz, [1], HOY + timedelta(days=1))
 
 

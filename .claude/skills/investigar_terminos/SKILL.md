@@ -27,7 +27,7 @@ Un subagente por familia de cargo del perfil (las «familias de CV» de I1; hast
 ## 3. Confirmar y guardar
 
 1. Una pregunta de `AskUserQuestion` autocontenida y de selección múltiple con los términos propuestos (cada opción lleva el término y su razón) y otra con los candidatos a retirar. Sin respuesta, no se guarda nada.
-2. Los confirmados se suman a I8 con su fecha y la fuente «renovación de términos AAAA-MM-DD»; los que el usuario rechaza se anotan como rechazados para no volver a proponerlos; los retirados se marcan como retirados con su fecha (no se borran: la lista queda como historial). Un término nuevo no hereda lo cubierto por otros: `busqueda pendiente` devuelve para él toda la ventana en la próxima corrida de la operación 2.
+2. Los confirmados se suman a I8 con su fecha y la fuente «renovación de términos AAAA-MM-DD»; los que el usuario rechaza se anotan como rechazados para no volver a proponerlos; los retirados se marcan como retirados con su fecha (no se borran: la lista queda como historial). Un término nuevo no hereda lo cubierto por otros: `busqueda pendiente` devuelve para él toda la ventana en la próxima corrida de la operación 2. Si `python -m agente0 busqueda terminos` trae una lista (la que recorren las búsquedas por código), guardarla completa y al día con `busqueda terminos-guardar`: con los confirmados y sin los retirados.
 3. Registrar la renovación: `python -m agente0 recordatorio operacion terminos` (aunque el usuario haya confirmado cero cambios: la lista se revisó).
 
 ## 4. Cierre

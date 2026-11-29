@@ -7,6 +7,7 @@ from agente0 import (
     autonomia,
     busquedas,
     carriles,
+    chiletrabajos,
     configuracion,
     consumo,
     fuentes,
@@ -29,6 +30,9 @@ from agente0.cv_limites import calibrar, cargar_limites, verificar
 from agente0.datos import REPO, DatosError, cargar_configuracion, crear_estructura, datos_dir
 from agente0.revisiones import Revision, fecha_ultima_revision, registrar_revision
 
+# Fuentes con búsqueda por código: mismo trío de acciones.
+PORTALES = {"getonboard": getonboard, "chiletrabajos": chiletrabajos}
+
 USO = (
     "uso: python -m agente0 init | configuracion ver | revision ultima | revision registrar (JSON por stdin)"
     " | recordatorio pendientes | recordatorio preguntado|operacion|ultima <experiencia|cv_base|configuracion|terminos>"
@@ -43,7 +47,8 @@ USO = (
     " | oportunidad evaluar|estado|renta <id> (JSON por stdin)"
     " | ranking generar|ultimo | fuentes listar | fuentes guardar|agregar (JSON por stdin)"
     " | busqueda resumen | busqueda vistas | busqueda consulta|vista|pendiente|cupo|conocida (JSON por stdin)"
-    " | getonboard listar | getonboard leer <n>... | getonboard registrar (JSON por stdin: evaluaciones, descartadas)"
+    " | busqueda terminos | busqueda terminos-guardar (JSON por stdin: lista de términos)"
+    " | getonboard|chiletrabajos listar | ... leer <n>... | ... registrar (JSON por stdin: evaluaciones, descartadas)"
     " | autonomia evaluar <id> (JSON por stdin: portal, juicios) | autonomia matriz [nivel] | autonomia aviso <nivel>"
     " | configuracion editar (JSON por stdin: cambios, confirmacion)"
     " | simulacion (JSON por stdin: cambios; no modifica la configuración)"
@@ -80,8 +85,8 @@ def main(argv: list[str]) -> int:
         return _autonomia_evaluar(argv[2])
     if argv[:1] == ["busqueda"] and len(argv) == 2:
         return _busqueda(argv[1])
-    if argv[:1] == ["getonboard"] and len(argv) >= 2:
-        return _getonboard(argv[1], argv[2:])
+    if argv[:1] and argv[0] in PORTALES and len(argv) >= 2:
+        return _portal(PORTALES[argv[0]], argv[1], argv[2:])
     if argv[:2] in (["autonomia", "matriz"], ["autonomia", "aviso"]) and len(argv) <= 3:
         return _autonomia_texto(argv[1], argv[2:])
     if argv == ["configuracion", "editar"]:
@@ -304,6 +309,14 @@ def _busqueda(accion: str) -> int:
             resultado = busquedas.resumen(raiz)
         elif accion == "vistas":
             resultado = busquedas.vistas(raiz)
+        elif accion in ("terminos", "terminos-guardar"):
+            terminos = (
+                busquedas.terminos(raiz)
+                if accion == "terminos"
+                else busquedas.guardar_terminos(raiz, json.loads(sys.stdin.read()))
+            )
+            print(json.dumps(terminos, ensure_ascii=False))
+            return 0
         elif accion in ("consulta", "vista", "pendiente", "cupo", "conocida"):
             entrada = json.loads(sys.stdin.read())
             funcion = {
@@ -327,15 +340,15 @@ def _busqueda(accion: str) -> int:
     return 0
 
 
-def _getonboard(accion: str, resto: list[str]) -> int:
+def _portal(modulo, accion: str, resto: list[str]) -> int:
     try:
         raiz = datos_dir()
         if accion == "listar" and not resto:
-            print(getonboard.listar(raiz))
+            print(modulo.listar(raiz))
         elif accion == "leer" and resto and all(n.isdigit() for n in resto):
-            print(getonboard.leer(raiz, [int(n) for n in resto]))
+            print(modulo.leer(raiz, [int(n) for n in resto]))
         elif accion == "registrar" and not resto:
-            resultado = getonboard.registrar(raiz, **json.loads(sys.stdin.read()))
+            resultado = modulo.registrar(raiz, **json.loads(sys.stdin.read()))
             print(json.dumps(resultado, ensure_ascii=False, indent=1))
         else:
             print(USO, file=sys.stderr)

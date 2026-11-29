@@ -2,6 +2,16 @@
 
 Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo descartado sin un motivo nuevo.
 
+## 2026-11-28 — B39: en Chiletrabajos el código busca los términos y el modelo solo juzga
+
+- **Elegido**: `python -m agente0 chiletrabajos listar | leer | registrar`, con lo común a Get on Board en `agente0/descubrimiento.py`. El código recorre la búsqueda del sitio con cada término guardado en `busquedas/terminos.json` (`busqueda terminos | terminos-guardar`), sigue desde lo que ese término ya tenía cubierto, une los resultados y muestra cada aviso una vez. El texto literal, el vencimiento y la vigencia salen de la ficha estructurada del aviso.
+- **Descartado**: (1) el RSS del sitio (una sola descarga de unos 20 MB), porque recorta la descripción a unos 260 caracteres y no trae la empresa, así que filtrar por término ahí pierde coincidencias; (2) listar el sitio sin términos (cientos de avisos ajenos por día); (3) que el agente pase los términos en cada corrida (la cobertura volvería a depender de lo que decida el modelo).
+- **Hallazgos del portal**: sin resultados muestra 10 «Ofertas Destacadas» ajenas (se lee solo el bloque de resultados); fija destacados antiguos arriba (se corta con dos páginas seguidas anteriores al tramo); el tope de 120 resultados anotado en una corrida anterior no existe, el paginador es una ventana deslizante; el listado recorta cargos largos (se toman del enlace y se reponen desde la ficha).
+- **Medición** (sobre copias, criterios fijados antes de correr): cobertura, las 26 vacantes que las corridas manuales del 26 y 27 nov registraron salen en el listado (342 avisos distintos en 5 días), y las 6 del 27 también (193). Costo del subagente (Sonnet): USD 0,75 contra 0,95 de la corrida manual del 27 y 1,19 de la del 26. Los 62 pedidos toman unos 2 minutos sin tokens.
+- **Límites**: una sola corrida con modelo, con una ventana algo mayor que la manual. El ahorro (~20 %) es menor que en Get on Board. Depende del HTML del sitio: si cambia el bloque de resultados, el comando corta. Un solo término amplio trae cerca de 8 de cada 10 líneas.
+- **Decidido** (usuario 1, 2026-11-29): usarlo en las búsquedas reales. Se guardaron los términos que ya se venían consultando en el portal, sin cambios (incluido el amplio).
+- **Condición para reabrir**: que aparezca una vacante afín del portal que el listado no traiga, o que el costo diario no baje del de la búsqueda manual.
+
 ## 2026-11-28 — B30: comparación de solo puntaje (opción A)
 
 - **Diseño**: 16 vacantes guardadas (las 8 sobre el umbral, 4 cercanas sin exclusión y 4 con exclusión por filtro), sin su puntaje anterior ni su estado, para dos subagentes Sonnet (esfuerzo normal y bajo) con el mismo perfil, intereses, configuración y texto de §3 de la skill. Sin portales ni cambios en los datos.
