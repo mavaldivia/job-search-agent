@@ -2,6 +2,27 @@
 
 Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo descartado sin un motivo nuevo.
 
+## 2026-11-28 — B30: comparación de solo puntaje (opción A)
+
+- **Diseño**: 16 vacantes guardadas (las 8 sobre el umbral, 4 cercanas sin exclusión y 4 con exclusión por filtro), sin su puntaje anterior ni su estado, para dos subagentes Sonnet (esfuerzo normal y bajo) con el mismo perfil, intereses, configuración y texto de §3 de la skill. Sin portales ni cambios en los datos.
+- **Criterio, fijado antes de correr**: (1) ninguna vacante que el normal deje sobre el umbral y sin exclusión queda, con esfuerzo bajo, bajo el umbral o excluida; (2) esfuerzo bajo no omite ninguna exclusión que el normal marque; (3) ninguna evidencia afirma algo que no esté en el aviso o el perfil. Si (1) falla por diferencias no mayores que las vistas entre el normal y el puntaje guardado, queda no concluyente. Se informan además la diferencia por eje y el costo.
+- **Resultado**:
+
+| 16 vacantes | Sonnet normal | Esfuerzo bajo |
+|---|---|---|
+| USD | 0,61 | 0,29 (48 %) |
+| Sobre el umbral | 6 | 4 (pierde 3 de las 6 del normal y suma 1) |
+| Marcas de exclusión | 8 | 9 (las 8 del normal y 1 en una ya excluida) |
+| Evidencia por criterio | ~175 caracteres | ~64, sin citas |
+
+- Diferencia media absoluta (máxima) en puntos: bajo contra normal, «tengo» 4,6 (12,0) y «quiero» 3,6 (9,7); normal contra guardado, «tengo» 6,7 (16,8) y «quiero» 4,1 (18,5).
+- **Veredicto**: (1) no se cumple, con caídas de 6,8 a 12,0 puntos en «tengo»; quedan dentro del máximo visto entre normal y guardado, así que por la regla es **no concluyente**. La regla no decía si máximo o media: con la media (6,7) sería un fallo. (2) se cumple. (3) el contraste automático de nombres y cifras no halló nada ajeno a las fuentes; no hubo revisión manual completa. Esfuerzo bajo no cita el aviso ni el perfil, como pide la skill.
+- **Hallazgo**: re-puntuar con el mismo modelo normal ya baja del umbral una vacante que lo cumplía: el umbral queda dentro del ruido del puntaje.
+- **Límites**: una corrida por brazo. El puntaje guardado mezcla fechas, versiones del perfil y puntuadores, así que sobrestima el ruido propio del modelo.
+- **Decidido** (usuario 1, siguiendo la recomendación): mantener Sonnet con esfuerzo normal y cerrar B30. Copias de prueba borradas.
+- **Descartado**: adoptar el esfuerzo bajo, y Haiku para buscar.
+- **Condición para reabrir**: que cambie el modelo de los subagentes o la forma de puntuar.
+
 ## 2026-11-28 — B37: en Get on Board el código descubre y el modelo solo juzga
 
 - **Contexto**: el usuario 1 preguntó por qué buscar cuesta tanto. En B30 cada brazo escribió sus propios scripts de descarga y la cobertura dependió de lo que cada modelo decidió consultar.
