@@ -17,4 +17,4 @@ Lecciones de postular por la solicitud sencilla de LinkedIn (riesgo alto, tope d
 - **Destino externo en formularios de monday (`wkf.ms`)**: la lista «vacante a la que postulas» puede ser cerrada y no incluir la del aviso. Antes de adaptar el CV, abrirla y leer los `[role=option]`; si no está, detenerse (no elegir otra).
 - **Portal propio de la empresa**: puede tener un botón «Postular» que llama directo a una función de envío; con sesión, un clic podría registrar la postulación sin vista previa. No pulsarlo antes de `postulacion intentar`.
 - **Radios Yes/No de las preguntas**: el input puede medir 0x0 y no marcarse con clic por `ref`; clic por coordenadas sobre el círculo y verificar `checked`. En algunos avisos el paso de revisar no trae «Seguir a la empresa».
-
+- **Aviso abierto en LinkedIn y cerrado en destino**: «Solicitar» puede seguir visible aunque el sitio de la empresa ya diga que la vacante no está disponible. Abrir el destino antes de adaptar el CV (el agente principal, antes de lanzar el subagente); la vigencia se da por buena ahí, no con el botón de LinkedIn.

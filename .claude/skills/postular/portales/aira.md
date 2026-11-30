@@ -7,3 +7,6 @@ Lecciones de postular en portales de grandes empresas hechos con esta plataforma
 - **Valores precargados**: renta, CV y «Guardar CV en mi perfil» (puede venir marcado) se heredan de postulaciones anteriores; sobrescribir y verificar.
 - **Cada empresa es una instancia**: la sesión de la Aira de una empresa no sirve en la de otra.
 - Después de enviar puede quedar una lista de pruebas (personalidad, inteligencia) que responde el usuario: anotarlas en `accionables`.
+- **«POSTULAR» de la ficha pública** (`/postula/<código>`): envía un POST descrito como el primer paso para postular y puede registrar la postulación. No pulsarlo sin el OK del usuario para ese envío, y no adaptar el CV si todavía no lo ha dado.
+- **Niveles y consentimiento precargados**: las barras de conocimiento y el «autorizo el uso de mis datos» vienen marcados desde postulaciones anteriores y pueden sobrestimar el perfil; revisar cada una, no darlas por respondidas. El consentimiento requiere el OK del usuario.
+- **Verificar en «Mis postulaciones»** (`/list_applications`): «Postulación recibida» confirma un envío sin mensaje; «Pendiente información» es una postulación iniciada (basta con que el usuario ingrese desde la ficha) cuyas preguntas faltan.
