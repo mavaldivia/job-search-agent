@@ -2,6 +2,12 @@
 
 Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo descartado sin un motivo nuevo.
 
+## 2026-11-30 — Frecuencia de búsqueda por fuente
+
+- **Elegido** (aprobado por el usuario 1): las fuentes con búsqueda por código se corren en cada corrida; las de navegador y web, solo si pasaron 3 días desde su última búsqueda, si nunca se han buscado o si el usuario pide la búsqueda completa.
+- **Por qué**: en la primera corrida diaria medida, las cuatro por código costaron 1,45 USD en total y las de navegador y web 5,01, sin vacantes sobre ambos umbrales (ver `tracking/consumo.md`).
+- **Descartado**: buscar todo en cada corrida (el gasto no se justifica a menos de 3 días) y saltarse toda la búsqueda si la última tiene menos de 3 días (las fuentes por código son baratas y mantienen el ranking al día).
+
 ## 2026-11-29 — B40: Himalayas y Take a Luk por código, con memoria de lo ya listado
 
 - **Elegido**: `python -m agente0 himalayas | takealuk listar | leer | registrar` sobre el núcleo de `agente0/descubrimiento.py`. Himalayas recorre por su API pública, sin llave, todo lo abierto a Chile; la vigencia sale del endpoint que el portal documenta para eso (200 abierto, 410 cerrado), porque las fichas web piden verificación. Take a Luk recorre `/empleos-en/chile` de lo más nuevo a lo más antiguo y toma texto, fechas y vigencia de la ficha estructurada. En ambos, lo listado en una corrida registrada se recuerda por identificador (`busquedas/<fuente>_listados.json`) y no vuelve a salir.

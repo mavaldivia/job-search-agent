@@ -48,7 +48,9 @@ python -m agente0 busqueda cupo | pendiente | conocida | consulta | vista       
 
 Reloj de términos (B22): si `python -m agente0 recordatorio ultima terminos` responde `sin_registro`, esta es la primera búsqueda con términos: al cerrar la corrida, `recordatorio operacion terminos` parte el reloj de 15 días. La renovación de los términos es de la skill `investigar_terminos`, no de esta.
 
-Se recorren **todas** las fuentes activas, también las de riesgo medio y alto, con el consentimiento por portal de D3 y los límites de D4. Para cada fuente activa y cada variante de consulta:
+**Frecuencia por fuente** (2026-11-30, ver `docs/decisiones.md`): las fuentes con búsqueda por código (Get on Board, Chiletrabajos, Himalayas y Take a Luk) se corren en cada corrida; las demás (navegador y web), solo si su `ultima_busqueda` (`busqueda resumen`) tiene 3 días o más, si nunca se han buscado o si el usuario pide la búsqueda completa. Las que se saltan se informan con su última fecha, y la vigencia de sus vacantes se revalida antes de postular.
+
+Se recorren **todas** las fuentes activas que tocan según esa frecuencia, también las de riesgo medio y alto, con el consentimiento por portal de D3 y los límites de D4. Para cada una y cada variante de consulta:
 
 1. **Variantes**: salen de `intereses.md` (cargos de prioridad alta y secundarios) con sinónimos y traducciones (Lead, Manager, Jefe, Head; español e inglés). Cada variante es una consulta distinta y se guarda con su texto exacto.
 2. **Cupo**: `busqueda cupo` con `{"fuente": "..."}`. Si `primera_pasada` es `true` (primer día de búsqueda en esa fuente), se recorre completa, sin tope, con lectura espaciada y pausa ante login, CAPTCHA o aviso de bloqueo. Si no, se respetan `paginas_restantes` y `lecturas_restantes` (`null` es sin tope); al agotarse, se corta y se registra.
@@ -122,7 +124,7 @@ Para investigar fuentes nuevas a pedido del usuario: un subagente por categoría
 
 ## 7. Búsqueda en paralelo por fuente (B25)
 
-Las fuentes son independientes entre sí: en vez de recorrerlas una tras otra, el agente principal lanza **un subagente por fuente activa**, hasta `compuerta.carriles_en_paralelo` a la vez, y las demás esperan su turno. Cada subagente, con su propia pestaña, hace §1 a §3 solo para su fuente: `busqueda cupo`, `pendiente`, `conocida`, `registrar`, `evaluar`, `consulta` y `vista`, respetando el cupo y los topes de su riesgo; lee antes `perfil/perfil.md` e `intereses.md` para puntuar. Un subagente no agrega fuentes, no genera el ranking y no pide aprobaciones: ante login, CAPTCHA o bloqueo registra el corte y sigue con otra consulta o termina.
+Las fuentes son independientes entre sí: en vez de recorrerlas una tras otra, el agente principal lanza **un subagente por fuente que toque** (§1, «Frecuencia por fuente»), hasta `compuerta.carriles_en_paralelo` a la vez, y las demás esperan su turno. Cada subagente, con su propia pestaña, hace §1 a §3 solo para su fuente: `busqueda cupo`, `pendiente`, `conocida`, `registrar`, `evaluar`, `consulta` y `vista`, respetando el cupo y los topes de su riesgo; lee antes `perfil/perfil.md` e `intereses.md` para puntuar. Un subagente no agrega fuentes, no genera el ranking y no pide aprobaciones: ante login, CAPTCHA o bloqueo registra el corte y sigue con otra consulta o termina.
 
 El agente principal, al juntar los reportes: (1) busca duplicados entre fuentes por empresa y cargo normalizados (el mismo aviso con la empresa escrita distinto) y los consolida; dos subagentes que registran la misma vacante a la vez pueden pisar la lista de fuentes de una de las dos, así que repasa `oportunidad listar` por esos casos; (2) corre `ranking generar` una sola vez y presenta §4. El reporte de cada subagente es breve: consultas hechas, vacantes nuevas con ID, descartadas a simple vista, cortes y su causa, y las dudas de duplicado.
 
