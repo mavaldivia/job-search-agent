@@ -12,6 +12,7 @@ from agente0 import (
     consumo,
     fuentes,
     getonboard,
+    himalayas,
     medicion,
     mercado,
     oportunidades,
@@ -25,13 +26,19 @@ from agente0 import (
     resumen,
     revisiones_semanales,
     simulacion,
+    takealuk,
 )
 from agente0.cv_limites import calibrar, cargar_limites, verificar
 from agente0.datos import REPO, DatosError, cargar_configuracion, crear_estructura, datos_dir
 from agente0.revisiones import Revision, fecha_ultima_revision, registrar_revision
 
 # Fuentes con búsqueda por código: mismo trío de acciones.
-PORTALES = {"getonboard": getonboard, "chiletrabajos": chiletrabajos}
+PORTALES = {
+    "getonboard": getonboard,
+    "chiletrabajos": chiletrabajos,
+    "himalayas": himalayas,
+    "takealuk": takealuk,
+}
 
 USO = (
     "uso: python -m agente0 init | configuracion ver | revision ultima | revision registrar (JSON por stdin)"
@@ -48,7 +55,7 @@ USO = (
     " | ranking generar|ultimo | fuentes listar | fuentes guardar|agregar (JSON por stdin)"
     " | busqueda resumen | busqueda vistas | busqueda consulta|vista|pendiente|cupo|conocida (JSON por stdin)"
     " | busqueda terminos | busqueda terminos-guardar (JSON por stdin: lista de términos)"
-    " | getonboard|chiletrabajos listar | ... leer <n>... | ... registrar (JSON por stdin: evaluaciones, descartadas)"
+    " | getonboard|chiletrabajos|himalayas|takealuk listar | ... leer <n>... | ... registrar (JSON por stdin: evaluaciones, descartadas)"
     " | autonomia evaluar <id> (JSON por stdin: portal, juicios) | autonomia matriz [nivel] | autonomia aviso <nivel>"
     " | configuracion editar (JSON por stdin: cambios, confirmacion)"
     " | simulacion (JSON por stdin: cambios; no modifica la configuración)"

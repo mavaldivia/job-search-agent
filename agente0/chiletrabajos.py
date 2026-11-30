@@ -145,12 +145,11 @@ def _completar(aviso: Aviso, pagina: str) -> str:
     vence = (datos.get("validThrough") or "")[:10]
     aviso.cierra_el = date.fromisoformat(vence) if vence else None
     sueldo = str(((datos.get("baseSalary") or {}).get("value") or {}).get("Value") or "0")
-    jornada = (datos.get("employmentType") or "").replace("_", " ").lower()
     cabecera = (
         aviso.cargo,
         aviso.empresa,
         *aviso.columnas,
-        jornada,
+        descubrimiento.jornada(datos.get("employmentType")),
         f"sueldo publicado CLP {sueldo} mensual" if sueldo != "0" else "",
     )
     aviso.texto = f"{' · '.join(filter(None, cabecera))}\n\n{descripcion}"

@@ -122,6 +122,11 @@ def _fuente(raiz: Path, nombre: str) -> fuentes.FuenteBusqueda:
     raise ValueError(f"la fuente {nombre!r} no está en fuentes.json: agrégala con el usuario antes de buscar en ella.")
 
 
+def validar_fuente(raiz: Path, nombre: str) -> None:
+    """Para fallar antes de un recorrido largo y no al registrarlo."""
+    _fuente(raiz, nombre)
+
+
 def _consultas(raiz: Path, fuente: str) -> list[Consulta]:
     return [e for e in _leer(raiz) if isinstance(e, Consulta) and e.fuente == fuente]
 

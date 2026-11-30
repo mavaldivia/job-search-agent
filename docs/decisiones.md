@@ -2,6 +2,26 @@
 
 Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo descartado sin un motivo nuevo.
 
+## 2026-11-29 — B40: Himalayas y Take a Luk por código, con memoria de lo ya listado
+
+- **Elegido**: `python -m agente0 himalayas | takealuk listar | leer | registrar` sobre el núcleo de `agente0/descubrimiento.py`. Himalayas recorre por su API pública, sin llave, todo lo abierto a Chile; la vigencia sale del endpoint que el portal documenta para eso (200 abierto, 410 cerrado), porque las fichas web piden verificación. Take a Luk recorre `/empleos-en/chile` de lo más nuevo a lo más antiguo y toma texto, fechas y vigencia de la ficha estructurada. En ambos, lo listado en una corrida registrada se recuerda por identificador (`busquedas/<fuente>_listados.json`) y no vuelve a salir.
+- **Por qué la memoria**: la fecha de Himalayas es la de última actualización (una actualización masiva reaparece miles de avisos) y la de Take a Luk en el listado es relativa.
+- **Descartado**: (1) llave gratuita de la API (pide crear cuenta; no hizo falta); (2) en Himalayas, cortar por fecha (el orden no es por fecha), filtrar por nivel o por términos (se perdían vacantes ya registradas) y filtrar por título (mismo motivo que en B37); (3) en Take a Luk, paginar `/job_offers` (su robots.txt lo veta) y el sitemap (la fecha es de modificación y obliga a abrir cada aviso).
+- **Hallazgos**: Himalayas cortó con 429 a ~1 s entre pedidos y recorrió el país completo a 3 s (179 pedidos, 11 min). En Take a Luk un aviso vencido conserva el botón Postular: manda `validThrough`.
+- **Medición** (sobre copias, sin modelo): en Himalayas aparece todo lo registrado antes que sigue abierto (lo que falta responde 410); primera pasada 3.394 líneas. En Take a Luk aparece todo lo registrado dentro de la ventana; 54 pedidos, 2 min y 1.034 líneas.
+- **Costo** (un subagente Sonnet por fuente sobre copia, primera pasada; criterio fijado antes: revisar el listado completo, `leer` y `registrar` contra el sitio real, y no costar más que la corrida manual más cara de la fuente):
+
+| Fuente | USD | Manual (dos corridas) | Leídos completos | Oportunidades / vistas | Contexto máx |
+|---|---|---|---|---|---|
+| Take a Luk | 0,98 | 1,04 y 1,41 | 22 | 5 / 17 | 190 k |
+| Himalayas | 1,85 | 0,92 y 1,97 | 44 | 3 / 53 | 348 k |
+
+- Ambos leyeron el listado completo y cuestan menos que el máximo manual (Himalayas, por poco). Ninguna vacante quedó sobre el umbral. La carpeta real no cambió.
+- **Fallos hallados y corregidos**: (1) `leer` se caía con la jornada en lista y botaba la tanda (el criterio 2 no se cumplió en la corrida de Take a Luk; arreglo probado con los dos avisos reales, sin repetir el subagente; Chiletrabajos tenía el mismo riesgo); (2) lo que fallaba al leerse quedaba como listado y su fecha como cubierta; (3) Himalayas guardaba la última actualización como fecha de publicación y decía «página oficial»: ahora no guarda `publicada` y la vigencia declara «API del portal (agregador)».
+- **Límites**: sin medir una corrida diaria. Take a Luk solo cubre avisos ubicados en Chile (su listado trae algunos de otros países). En Himalayas el enlace es el del agregador, no el de la empresa, igual que en las búsquedas manuales anteriores. Dependen de la forma de la API y del HTML: si cambian, el comando corta.
+- **Decidido** (usuario 1, 2026-11-29): usarlos en las búsquedas reales y traspasar la prueba a sus datos sin volver a pagar el modelo. Se registraron con los mismos juicios sobre el mismo listado (8 oportunidades, vigencia verificada de nuevo); los dos avisos que no se pudieron leer quedaron pendientes. El ranking no se regeneró. La corrida diaria se mide con B38.
+- **Condición para reabrir**: que aparezca una vacante afín de estos portales que el listado no traiga, o que el costo no baje del de la búsqueda manual.
+
 ## 2026-11-28 — B39: en Chiletrabajos el código busca los términos y el modelo solo juzga
 
 - **Elegido**: `python -m agente0 chiletrabajos listar | leer | registrar`, con lo común a Get on Board en `agente0/descubrimiento.py`. El código recorre la búsqueda del sitio con cada término guardado en `busquedas/terminos.json` (`busqueda terminos | terminos-guardar`), sigue desde lo que ese término ya tenía cubierto, une los resultados y muestra cada aviso una vez. El texto literal, el vencimiento y la vigencia salen de la ficha estructurada del aviso.

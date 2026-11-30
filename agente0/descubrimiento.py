@@ -3,13 +3,14 @@ lo conocido sin gastar tokens; el agente ve una línea por aviso nuevo, lee los 
 juicio."""
 
 import html
+import json
 import re
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -64,6 +65,7 @@ class Corrida(BaseModel):
     recorridos: list[Recorrido]
     avisos: list[Aviso]
     leidos: list[int] = Field(default_factory=list)
+    fallidos: list[int] = Field(default_factory=list)
     cerrada: bool = False
 
 
@@ -74,10 +76,19 @@ class Portal:
     clave: Callable[[str], str | None]
     # Estado (abierta, cerrada o sin_verificar) y evidencia, según la página oficial del aviso.
     vigencia: Callable[[Aviso, str, date], tuple[str, str]]
+    # Para portales cuya fecha de listado no dice qué ya se mostró: lo listado se recuerda por identificador.
+    recuerda_listados: bool = False
+    # Qué fecha entrega el portal: si no es la de publicación, no se guarda como tal en la oportunidad.
+    fecha: str = "publicado"
+    verificado_en: str = "página oficial del aviso"
 
     @property
     def archivo(self) -> str:
         return f"busquedas/{self.comando}_corrida.json"
+
+    @property
+    def listados(self) -> str:
+        return f"busquedas/{self.comando}_listados.json"
 
 
 class _Evaluada(BaseModel):
@@ -97,8 +108,8 @@ class _Descartada(BaseModel):
     motivo: str = Field(min_length=1)
 
 
-def http(url: str) -> str:
-    time.sleep(ESPERA)
+def http(url: str, espera: float = ESPERA) -> str:
+    time.sleep(espera)
     pedido = urllib.request.Request(url, headers={"User-Agent": "job-search-client", "Accept-Language": "en"})
     try:
         with urllib.request.urlopen(pedido, timeout=30) as respuesta:
@@ -112,6 +123,20 @@ def plano(fragmento: str) -> str:
     texto = re.sub(r"<(br|/p|/h\d|/div|/ul|/ol)[^>]*>", "\n", texto)
     texto = html.unescape(re.sub(r"<[^>]+>", "", texto))
     return re.sub(r"[ \t\r\xa0]*\n\s*", "\n", texto).strip()
+
+
+def jornada(valor: str | list[str] | None) -> str:
+    """El `employmentType` de la ficha estructurada puede venir como texto o como lista."""
+    valores = valor if isinstance(valor, list) else [valor]
+    return ", ".join(v.replace("_", " ").lower() for v in valores if v)
+
+
+def _intentar(completar: Callable[[Aviso], str], aviso: Aviso) -> str:
+    """Una ficha con una forma inesperada no puede botar los demás avisos de la tanda: devuelve el motivo."""
+    try:
+        return completar(aviso)
+    except (ValueError, TypeError, AttributeError, KeyError) as error:
+        return f"{type(error).__name__}: {error}"
 
 
 def _conocidos(raiz: Path, portal: Portal) -> tuple[set[str], dict[tuple[str, str], str]]:
@@ -132,6 +157,22 @@ def nuevos(raiz: Path, portal: Portal, avisos: list[Aviso]) -> list[Aviso]:
     for a in resultado:
         a.posible_duplicado = pares.get((normalizar(a.empresa), normalizar(a.cargo)), "")
     return resultado
+
+
+def _listados(raiz: Path, portal: Portal) -> dict[str, str]:
+    archivo = raiz / portal.listados
+    return json.loads(archivo.read_text(encoding="utf-8")) if archivo.exists() else {}
+
+
+def sin_listar(raiz: Path, portal: Portal, avisos: list[Aviso]) -> list[Aviso]:
+    """Quita los que ya salieron en un listado que se llegó a registrar."""
+    listados = _listados(raiz, portal)
+    return [a for a in avisos if a.clave not in listados]
+
+
+def _recordar(raiz: Path, portal: Portal, avisos: list[Aviso], hoy: date) -> None:
+    listados = _listados(raiz, portal) | {a.clave: hoy.isoformat() for a in avisos}
+    (raiz / portal.listados).write_text(json.dumps(listados, ensure_ascii=False, indent=0), encoding="utf-8")
 
 
 def guardar(raiz: Path, portal: Portal, corrida: Corrida) -> None:
@@ -175,12 +216,14 @@ def leer(
     corrida = _cargar(raiz, portal, hoy)
     bloques = []
     for n, a in zip(numeros, _elegidos(corrida, numeros)):
-        fallo = completar(a) if completar and not a.texto else ""
+        fallo = _intentar(completar, a) if completar and not a.texto else ""
         if fallo:
+            corrida.fallidos = sorted({*corrida.fallidos, n})
             bloques.append(f"=== {n} · {a.url}\nNo se pudo leer: {fallo}")
             continue
         corrida.leidos = sorted({*corrida.leidos, n})
-        bloques.append(f"=== {n} · publicado {a.publicada} · {a.url}\n{a.texto}")
+        corrida.fallidos = [x for x in corrida.fallidos if x != n]
+        bloques.append(f"=== {n} · {portal.fecha} {a.publicada} · {a.url}\n{a.texto}")
     guardar(raiz, portal, corrida)
     return "\n\n".join(bloques)
 
@@ -220,13 +263,13 @@ def registrar(
             empresa=a.empresa,
             cargo=a.cargo,
             url=a.url,
-            publicada=a.publicada,
+            publicada=a.publicada if portal.fecha == "publicado" else None,
             cierra_el=a.cierra_el,
             renta_publicada=e.renta_publicada,
             fuentes=[{"nombre": portal.fuente, "url": a.url}],
             vigencia={
                 "verificada_el": hoy,
-                "fuente": f"página oficial del aviso en {portal.fuente}",
+                "fuente": f"{portal.verificado_en} en {portal.fuente}",
                 "evidencia": evidencia,
             },
         )
@@ -240,7 +283,7 @@ def registrar(
     for d in vistas:
         a = corrida.avisos[d.n - 1]
         if completar and not a.texto:
-            completar(a)
+            _intentar(completar, a)
         busquedas.registrar_vista(
             raiz,
             portal.fuente,
@@ -248,10 +291,20 @@ def registrar(
             empresa=a.empresa,
             cargo=a.cargo,
             url=a.url,
-            motivo=f"{d.motivo} (publicada {a.publicada})",
+            motivo=f"{d.motivo} ({portal.fecha[:-1]}a {a.publicada})",
         )
         nuevas.append(a.consulta)
+    reintentar = []
+    if portal.recuerda_listados:
+        # Lo que no se pudo leer o verificar vuelve a salir: si no, se perdería. Salvo que se descartara igual.
+        sin_ver = {x["n"] for x in no_registradas if x["motivo"] == "sin_verificar"}
+        sin_ver.update(set(corrida.fallidos) - {d.n for d in vistas})
+        reintentar = [a for n, a in enumerate(corrida.avisos, start=1) if n in sin_ver]
+        _recordar(raiz, portal, [a for n, a in enumerate(corrida.avisos, start=1) if n not in sin_ver], hoy)
     for r in corrida.recorridos:
+        # Para que vuelvan a salir, su fecha tampoco puede quedar como cubierta.
+        fechas = [a.publicada for a in reintentar if a.consulta == r.consulta]
+        cubre_desde = max(r.cubre_desde, min(hoy, max(fechas) + timedelta(days=1))) if fechas else r.cubre_desde
         busquedas.registrar_consulta(
             raiz,
             portal.fuente,
@@ -261,7 +314,7 @@ def registrar(
             lecturas=sum(corrida.avisos[n - 1].consulta == r.consulta for n in corrida.leidos),
             vistas=r.en_tramo,
             nuevas=nuevas.count(r.consulta),
-            cubre_desde=r.cubre_desde,
+            cubre_desde=cubre_desde,
             motivo_corte=r.motivo_corte,
         )
     corrida.cerrada = True

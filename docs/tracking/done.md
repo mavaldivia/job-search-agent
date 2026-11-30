@@ -70,6 +70,7 @@
 
 - [x] **B30 · Comparación Haiku / Sonnet al buscar en una fuente**: tres brazos sobre copias de los datos (Haiku no pasa; Sonnet con esfuerzo bajo cuesta 36 %) y una segunda comparación de solo puntaje con 16 vacantes a ciegas: no concluyente (pierde 3 de 6 sobre el umbral dentro del ruido visto y deja de citar). El usuario 1 siguió la recomendación: se mantiene Sonnet con esfuerzo normal; copias de prueba borradas (2026-11-28, ver `docs/decisiones.md`).
 - [x] **B39 · Búsqueda por código en Chiletrabajos**: `python -m agente0 chiletrabajos listar | leer | registrar` busca los términos guardados (`busqueda terminos`), sigue desde lo cubierto por cada uno, descarta lo conocido y registra con el texto literal; lo común con Get on Board quedó en `agente0/descubrimiento.py`. Medido sobre copias: cobertura completa de las corridas manuales del 26 y 27 nov y USD 0,75 contra 0,95 y 1,19. Aprobado por el usuario 1 para las búsquedas reales y lista de términos guardada (2026-11-29, ver `docs/decisiones.md`). Sin medir una corrida diaria.
+- [x] **B40 · Búsqueda por código en Himalayas y Take a Luk**: `python -m agente0 himalayas | takealuk listar | leer | registrar`. Himalayas recorre por su API sin llave todo lo abierto a Chile; Take a Luk, el listado de empleos en Chile, que su robots.txt permite paginar; lo ya listado no vuelve a salir. Primera pasada medida sobre copia: USD 1,85 y 0,98. Aprobado por el usuario 1 y traspasado a sus datos (2026-11-29, ver `docs/decisiones.md`). Sin medir una corrida diaria.
 
 ### Transversal
 
