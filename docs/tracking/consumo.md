@@ -16,7 +16,7 @@ En USD a precio de lista por modelo (no es lo que descuenta el plan; sirve para 
 | Sueldos | 1 rol y mercado (11 casos) | 0,53 (0,01–0,89) |
 
 - El número de preguntas del formulario no explica el costo de postular con estos 7 casos. Los más caros son los que reconocieron un portal nuevo o corrigieron su perfil, y uno anterior al subagente por vacante, que carga trabajo de otras.
-- Buscar tiene un costo fijo por fuente: cada subagente parte con ~37 k de contexto.
+- Buscar tiene un costo fijo por fuente: cada subagente partía con ~39 k de contexto; desde el 1 dic (B32), ~23 k.
 
 ## Por vacante explorada y CV en el principal (historial hasta el 30 nov)
 
@@ -46,3 +46,4 @@ En USD a precio de lista por modelo (no es lo que descuenta el plan; sirve para 
 | 30 nov (B31) | todos: sin subagentes; cruce del registro de búsquedas y del CV del principal en `consumo procesos`, con pruebas, y cierre con `/guardar` | ~1,5 al registrar (principal, contexto máx 181 k) | la regla de detección se ajustó dos veces mirando el historial; sin cambios |
 | 1 dic (B32) | todos: sin subagentes; desglose del contexto inicial, 7 llamadas de prueba (~0,5 aparte) y ajustes | ~1,5 al registrar (principal, contexto máx ~134 k) | inicio sin interfaz de 37,1 k a ~28 k; `CLAUDE.md` de 5,3 k a 4,5 k |
 | 1 dic (B32, medición interactiva) | todos y guardar: sin subagentes; medición del inicio con los transcripts y anotación | ~0,4 al registrar (principal, contexto inicial 38 k, máx ~70 k) | inicio interactivo de 54,6 k a 37,8 k; sin cambios |
+| 1 dic (B32, subagente) | todos: 1 subagente de prueba sin herramientas, comparado con 10 del 30 nov, y cierre de B32 | ~0,4 al registrar (subagente 0,06; principal contexto inicial 38 k, máx ~62 k) | subagente de 39,0 k a 22,7 k; sin cambios |
