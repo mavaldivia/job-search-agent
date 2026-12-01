@@ -44,9 +44,6 @@
 
 > Objetivo: bajar el costo por proceso sin perder calidad. Línea base en `docs/tracking/consumo.md`. Cada prueba fija su criterio antes de correr y nada cambia de modelo o de comportamiento sin la aprobación del usuario 1.
 
-- [ ] **B33 · Comparación Haiku / Sonnet en investigación web sin sesión** (sueldos, fuentes y términos): mismo rol y mercado en ambos. Criterio: rangos consistentes, fuentes que existen y dicen lo citado, y menor costo. (I:4 C:2 H:4 → 2.00)
-  - Claude: correr la comparación cuando venza un rango o toque renovar términos, abriendo las fuentes citadas. Acordado el 2026-12-01: esperar a la renovación de términos del 2026-12-05 y comparar ambos modelos sobre una misma familia de cargo (los rangos vencen el 2026-12-20). Criterio para términos: los avisos citados existen y usan el término, Haiku no pierde términos que Sonnet encuentre y cuesta menos.
-  - Usuario: aprobar el cambio de modelo si cumple.
 - [ ] **B34 · Rediseñar la búsqueda según lo que rinde** [dep: B30, B31]: frecuencia por fuente según vacantes sobre el umbral por dólar, y separar descubrir (modelo barato, si B30 lo permite) de puntuar contra el perfil (Sonnet, sin navegador). (I:7 C:4 H:5 → 1.48)
   - Claude: tabla de rendimiento por fuente y propuesta con su costo estimado. Separar descubrir de puntuar ya está hecho para Get on Board (B37, 2026-11-28); la réplica en las otras fuentes web sin sesión quedó en B39 y B40. Frecuencia aprobada el 2026-11-30 (por código en cada corrida; navegador y web cada 3 días, ver `decisiones.md`). Tabla de rendimiento y propuesta hechas el 2026-12-01 (ver `consumo.md`); falta aprobar las frecuencias y aplicarlas en la skill.
   - Usuario: aprobar qué fuentes bajan de frecuencia.
@@ -59,3 +56,6 @@
 - [ ] **B38 · Revisión de cobertura de la búsqueda por código en uso real** [dep: B37]: por ahora se asume que funciona bien y se sigue usando (usuario 1, 2026-11-30). El costo ya cumplió el criterio (corrida diaria de las cuatro fuentes entre 0,33 y 0,38 USD, contra una mediana de 1,12) y el contraste del 2026-11-30 en Get on Board no halló vacantes fuera del recorrido por categorías. Falta solo que en uso real no aparezca una vacante afín del portal que el listado no traiga. (I:6 C:2 H:7 → 3.24)
   - Claude: si aparece una, revisar por qué quedó fuera.
   - Usuario: avisar si ve en el portal una vacante afín que no haya salido.
+- [ ] **ESPERAR HASTA EL 5 DIC · B33 · Comparación Haiku / Sonnet en investigación web sin sesión** (sueldos, fuentes y términos): mismo rol y mercado en ambos. Criterio: rangos consistentes, fuentes que existen y dicen lo citado, y menor costo. (I:4 C:2 H:4 → 2.00)
+  - Claude: correr la comparación cuando venza un rango o toque renovar términos, abriendo las fuentes citadas. Acordado el 2026-12-01: esperar a la renovación de términos del 2026-12-05 y comparar ambos modelos sobre una misma familia de cargo (los rangos vencen el 2026-12-20). Criterio para términos: los avisos citados existen y usan el término, Haiku no pierde términos que Sonnet encuentre y cuesta menos.
+  - Usuario: aprobar el cambio de modelo si cumple.
