@@ -18,6 +18,11 @@ En USD a precio de lista por modelo (no es lo que descuenta el plan; sirve para 
 - El número de preguntas del formulario no explica el costo de postular con estos 7 casos. Los más caros son los que reconocieron un portal nuevo o corrigieron su perfil, y uno anterior al subagente por vacante, que carga trabajo de otras.
 - Buscar tiene un costo fijo por fuente: cada subagente parte con ~37 k de contexto.
 
+## Por vacante explorada y CV en el principal (historial hasta el 30 nov)
+
+- Buscar (58 subagentes con registro, 9 sin él): 0,66 USD por 100 resultados vistos y 0,19 por aviso leído. Por fuente van de 0,19 a 5,73 por 100 vistos; la tabla sale con `consumo procesos` (`busqueda_por_fuente`).
+- CV escrito por el agente principal (9 casos): mediana 0,41 (0,32–1,08), contra 0,86 en subagente propio (5 casos). No es comparable directo: al principal no se le cuenta lo leído antes ni el contexto que le queda.
+
 ## Sesiones
 
 | Fecha | Etapas | USD | Mejora |
@@ -38,3 +43,4 @@ En USD a precio de lista por modelo (no es lo que descuenta el plan; sirve para 
 | 30 nov (`/postular100`, mediodía, ~14 h después de la búsqueda anterior) | corrida sin envíos: 8 subagentes de búsqueda. Por código, primera corrida diaria: Get on Board 0,37, Chiletrabajos 0,33, Take a Luk 0,38, Himalayas 0,37 (1,45 las cuatro). Navegador y web: 5,01 (portales corporativos y headhunters 2,05, LinkedIn 1,17, Laborum y Trabajando.com 0,99, Computrabajo 0,80). 4 vacantes nuevas, ninguna sobre ambos umbrales | 8,39 antes del cierre (subagentes 6,46; principal ~2,0, contexto máx 178 k) | las fuentes por código cuestan un tercio de la mediana (corrida favorable: pocas horas de avisos nuevos). Lo caro y sin resultado fue portales corporativos y headhunters. Aprobado ese día: a diario solo las cuatro por código; navegador y web si pasaron 3 días |
 | 30 nov (`/postular` de una vacante, noche) | todos: sin subagentes ni envíos; el usuario ya había postulado por su cuenta y solo se verificó y registró | 1,67 al registrar (principal, contexto máx 145 k; postular 1,16, registro 0,51) | lo caro fue buscar en el código cómo registrar un envío ajeno al agente; quedó escrito en `decisiones.md`. Revisar «Mis postulaciones» antes de preparar (lección en el archivo del portal) |
 | 30 nov (B38, revisión de cobertura) | todos: sin subagentes; contraste por script de la búsqueda de la API de Get on Board contra el recorrido por categorías (71 pedidos, sin modelo por búsqueda) | 0,55 al cerrar (principal, contexto máx 94 k) | el contexto inicial (55 k) es la base del gasto de una sesión corta (ver B32); sin cambios |
+| 30 nov (B31) | todos: sin subagentes; cruce del registro de búsquedas y del CV del principal en `consumo procesos`, con pruebas, y cierre con `/guardar` | ~1,5 al registrar (principal, contexto máx 181 k) | la regla de detección se ajustó dos veces mirando el historial; sin cambios |

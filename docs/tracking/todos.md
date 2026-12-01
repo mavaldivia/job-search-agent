@@ -44,8 +44,6 @@
 
 > Objetivo: bajar el costo por proceso sin perder calidad. Línea base en `docs/tracking/consumo.md`. Cada prueba fija su criterio antes de correr y nada cambia de modelo o de comportamiento sin la aprobación del usuario 1.
 
-- [ ] **B31 · Medir por vacante explorada y el CV hecho en el principal**: `consumo procesos` hoy no cruza el registro de búsquedas (costo por resultado visto y por aviso leído) ni separa el CV adaptado sin subagente. (I:5 C:2 H:7 → 2.96)
-  - Claude: agregar ambos al comando con sus pruebas.
 - [ ] **B32 · Reducir el contexto inicial**: cada sesión parte con ~54 k y cada subagente con ~37 k (19 % y 29 % de su gasto). Falta saber cuánto es de conectores y skills que este proyecto no usa y cuánto de las instrucciones. (I:7 C:2 H:5 → 2.96)
   - Claude: desglosar, mover a `done.md` el historial del párrafo de estado de `CLAUDE.md` y medir antes y después.
   - Usuario: correr `/context` en una sesión nueva y desactivar los conectores que no use en este proyecto.

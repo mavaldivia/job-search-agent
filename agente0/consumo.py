@@ -7,6 +7,9 @@ from datetime import datetime
 from pathlib import Path
 from statistics import median
 
+from agente0 import busquedas
+from agente0.ids import normalizar
+
 SIN_ETAPA = "sin skill"
 COMANDOS_DEL_CLI = {"clear", "compact", "config", "context", "effort", "exit", "fast", "model", "resume", "usage"}
 COMANDO = re.compile(r"\s*(?:<command-message>.{0,60}?</command-message>\s*)?<command-name>/?([\w:-]+)<", re.S)
@@ -28,6 +31,10 @@ PROCESOS = (
 )
 CONFIRMACION = re.compile(r"agente0 postulacion confirmar\s+\"?([a-z0-9-]{12,})")
 INICIO_POSTULACION = re.compile(r"/cv/|autonomia evaluar|postulacion crear|\"postular\"|\"adaptar_cv\"")
+# CV adaptado por el propio agente principal: sus turnos se agrupan en tramos y cada tramo debe verificar un CV.
+MARCA_CV = re.compile(r'cv_ats\.tex|base_ats|agente0 cv verificar|"adaptar_cv"|/cv/[\w-]+/(auditoria|resumen)\.md')
+VERIFICACION_CV = re.compile(r"^Bash .*agente0 cv verificar", re.S)
+TURNOS_DE_HUECO = 3
 
 
 def carpeta_transcripts(repo: Path) -> Path:
@@ -44,6 +51,10 @@ def costo(uso: dict, modelo: str | None) -> float:
         precio = HAIKU_SOBRE_100K
     cantidades = (entrada, escritura - una_hora, una_hora, lectura, uso.get("output_tokens", 0))
     return sum(c * p for c, p in zip(cantidades, precio)) / 1e6
+
+
+def _dia(marca: str) -> str:
+    return datetime.fromisoformat(marca).astimezone().date().isoformat()
 
 
 def _lineas(archivo: Path):
@@ -76,7 +87,8 @@ def _recorrer(archivo: Path, skills: set[str], etapa: str):
             if contexto:
                 indice[mensaje.get("id")] = len(turnos)
                 usd = costo(uso, mensaje.get("model"))
-                turnos.append({"etapa": etapa, "usd": usd, "contexto": contexto, "usos": []})
+                dia = _dia(linea["timestamp"]) if linea.get("timestamp") else None
+                turnos.append({"etapa": etapa, "usd": usd, "contexto": contexto, "usos": [], "dia": dia})
         for bloque in contenido if isinstance(contenido, list) else []:
             if bloque.get("type") != "tool_use":
                 continue
@@ -102,6 +114,8 @@ def _leer_sesion(archivo: Path, skills: set[str]):
         propios, _ = _recorrer(hijo, skills, etapa)
         if propios:
             datos = {"descripcion": meta.get("description", hijo.stem), "etapa": etapa, "turno": posicion}
+            marcas = [datetime.fromisoformat(f) for linea in _lineas(hijo) if (f := linea.get("timestamp"))]
+            datos |= {"inicio": min(marcas, default=None), "fin": max(marcas, default=None)}
             subagentes.append({**datos, "turnos": propios, "usd": _total(propios)})
     return turnos, subagentes
 
@@ -140,7 +154,7 @@ def resumir_sesion(archivo: Path, skills: set[str]) -> dict | None:
     mayores = sorted(subagentes, key=lambda s: -s["usd"])[:3]
     return {
         "sesion": archivo.stem[:8],
-        "fecha": datetime.fromisoformat(inicio).astimezone().date().isoformat(),
+        "fecha": _dia(inicio),
         "usd": round(principal + hijos, 2),
         "principal": {"contexto_inicial_k": round(turnos[0]["contexto"] / 1000), **_resumir(turnos)},
         "subagentes": {
@@ -201,6 +215,89 @@ def _postulaciones(turnos: list, subagentes: list, datos: Path):
             corte = i + 1
 
 
+def _proceso(descripcion: str) -> str:
+    return next((nombre for nombre, patron in PROCESOS if re.search(patron, descripcion)), "otros")
+
+
+def _dias_con_cv(datos: Path) -> dict[str, set[str]]:
+    dias: dict[str, set[str]] = {}
+    for carpeta in datos.glob("oportunidades/*/cv/*"):
+        dias.setdefault(carpeta.parts[-3], set()).add(carpeta.name[:10])
+    return dias
+
+
+def _tramos_cv(turnos: list, dias_con_cv: dict):
+    """Turnos seguidos que trabajan un CV y lo verifican, con las vacantes que nombran y tienen un CV de ese día
+    (los comandos suelen armar la ruta con variables, así que basta el ID)."""
+    tramos: list[list[int]] = []
+    for i, turno in enumerate(turnos):
+        if not any(MARCA_CV.search(uso) for uso in turno["usos"]):
+            continue
+        if tramos and i - tramos[-1][1] <= TURNOS_DE_HUECO:
+            tramos[-1][1] = i
+        else:
+            tramos.append([i, i])
+    for desde, hasta in tramos:
+        tramo = turnos[desde : hasta + 1]
+        usos = [uso for t in tramo for uso in t["usos"]]
+        if not any(VERIFICACION_CV.search(uso) for uso in usos):
+            continue
+        dias = {t["dia"] for t in tramo}
+        yield tramo, {i for i, propios in dias_con_cv.items() if propios & dias and any(i in uso for uso in usos)}
+
+
+def _cv_en_principal(turnos: list, subagentes: list, dias_con_cv: dict) -> list[float]:
+    """Gasto de cada CV que escribió el agente principal, con sus correcciones. No cuenta los que verificó un
+    subagente de la sesión (son suyos), salvo el revisor, cuyo gasto va aparte."""
+    delegados = {
+        id_
+        for s in subagentes
+        if _proceso(s["descripcion"]) != "revisar CV"
+        for _, ids in _tramos_cv(s["turnos"], dias_con_cv)
+        for id_ in ids
+    }
+    gastos: dict[str, float] = {}
+    for tramo, ids in _tramos_cv(turnos, dias_con_cv):
+        for id_ in ids - delegados:
+            gastos[id_] = gastos.get(id_, 0) + _total(tramo) / len(ids - delegados)
+    return list(gastos.values())
+
+
+def _consultas_por_subagente(buscadores: list, consultas: list) -> list[tuple[dict, set, list]]:
+    """Cruza cada consulta del registro con el subagente que estaba corriendo y nombra su fuente. Las que nadie
+    nombra (una fuente revisada de paso) van al único subagente en curso que la usó en sus herramientas."""
+    cruces = [(s, set(), []) for s in buscadores]
+    for consulta in consultas:
+        en_curso = [c for c in cruces if c[0]["inicio"] and c[0]["inicio"] <= consulta.fecha <= c[0]["fin"]]
+        clave = normalizar(consulta.fuente).split("-")[0]
+        nombran = [c for c in en_curso if f"-{clave}-" in f"-{normalizar(c[0]['descripcion'])}-"]
+        if len(nombran) == 1:
+            nombran[0][1].add(consulta.fuente)
+            nombran[0][2].append(consulta)
+        elif not nombran:
+            fuente = consulta.fuente.casefold()
+            usan = [c for c in en_curso if any(fuente in u.casefold() for t in c[0]["turnos"] for u in t["usos"])]
+            if len(usan) == 1:
+                usan[0][2].append(consulta)
+    return cruces
+
+
+def _rendimiento(grupos: dict) -> dict:
+    def fila(g: dict) -> dict:
+        return {
+            "subagentes": g["subagentes"],
+            "usd": round(g["usd"], 2),
+            "vistas": g["vistas"],
+            "lecturas": g["lecturas"],
+            "usd_por_100_vistas": round(100 * g["usd"] / g["vistas"], 2) if g["vistas"] else None,
+            "usd_por_lectura": round(g["usd"] / g["lecturas"], 2) if g["lecturas"] else None,
+        }
+
+    total = {c: sum(g[c] for g in grupos.values()) for c in ("subagentes", "usd", "vistas", "lecturas")}
+    filas = {n: fila(g) for n, g in sorted(grupos.items(), key=lambda par: -par[1]["usd"])}
+    return filas | ({"total": fila(total)} if grupos else {})
+
+
 def _estadistica(grupos: dict) -> dict:
     return {
         nombre: {
@@ -214,21 +311,40 @@ def _estadistica(grupos: dict) -> dict:
 
 
 def por_proceso(repo: Path, datos: Path | None = None) -> dict:
-    """Costo unitario de cada tipo de proceso en todo el historial; las postulaciones piden los datos del usuario."""
+    """Costo unitario de cada tipo de proceso en todo el historial. Las postulaciones, el CV hecho en el agente
+    principal y el cruce con el registro de búsquedas piden los datos del usuario."""
     archivos, skills = _sesiones(repo)
     procesos, portales, tamanos, etapas = {}, {}, {}, {}
+    consultas = busquedas.consultas(datos) if datos else []
+    dias_con_cv = _dias_con_cv(datos) if datos else {}
+    fuentes, cvs, sin_registro = {}, [], []
     for archivo in archivos:
         turnos, subagentes = _leer_sesion(archivo, skills)
         _sumar_etapas(etapas, turnos, subagentes)
         for hijo in subagentes:
-            nombre = next((n for n, patron in PROCESOS if re.search(patron, hijo["descripcion"])), "otros")
-            procesos.setdefault(nombre, []).append(hijo["usd"])
+            procesos.setdefault(_proceso(hijo["descripcion"]), []).append(hijo["usd"])
+        buscadores = [s for s in subagentes if _proceso(s["descripcion"]) == PROCESOS[0][0]]
+        for hijo, nombradas, propias in _consultas_por_subagente(buscadores, consultas) if datos else ():
+            if not nombradas:
+                sin_registro.append(hijo["usd"])
+                continue
+            grupo = fuentes.setdefault(
+                " + ".join(sorted(nombradas)), {"subagentes": 0, "usd": 0, "vistas": 0, "lecturas": 0}
+            )
+            grupo["subagentes"] += 1
+            grupo["usd"] += hijo["usd"]
+            grupo["vistas"] += sum(c.vistas for c in propias)
+            grupo["lecturas"] += sum(c.lecturas for c in propias)
+        cvs += _cv_en_principal(turnos, subagentes, dias_con_cv)
         for portal, preguntas, gasto in _postulaciones(turnos, subagentes, datos) if datos else ():
             tamano = "sin preguntas" if not preguntas else "1 a 5" if preguntas <= 5 else "6 o más"
             portales.setdefault(portal, []).append(gasto)
             tamanos.setdefault(tamano, []).append(gasto)
     return {
         "subagentes": _estadistica(procesos),
+        "cv_en_agente_principal": _estadistica({"adaptar CV (1 vacante)": cvs} if cvs else {}),
+        "busqueda_por_fuente": _rendimiento(fuentes),
+        "busqueda_sin_registro": {"subagentes": len(sin_registro), "usd": round(sum(sin_registro), 2)},
         "postulacion_por_portal": _estadistica(portales),
         "postulacion_por_preguntas": _estadistica(tamanos),
         "etapas_usd": _ordenar(etapas),

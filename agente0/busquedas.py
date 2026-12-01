@@ -145,6 +145,10 @@ def registrar_vista(raiz: Path, fuente: str, ahora: datetime | None = None, **da
     return entrada
 
 
+def consultas(raiz: Path) -> list[Consulta]:
+    return [e for e in _leer(raiz) if isinstance(e, Consulta)]
+
+
 def vistas(raiz: Path) -> list[Vista]:
     return [e for e in _leer(raiz) if isinstance(e, Vista)]
 

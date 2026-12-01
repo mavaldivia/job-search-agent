@@ -704,6 +704,12 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 - **Descartado**: agregar solo la fila a la planilla (la antiduplicación no la vería) y construir ahora un comando propio (primer caso; se hace si se repite).
 - **Consecuencia**: ese registro cuenta como un envío del día para el límite del portal.
 
+## 2026-11-30 — Cómo se mide por vacante explorada y el CV del principal (B31)
+
+- **Elegido**: se deduce del historial, sin pedir anotaciones nuevas. Una consulta del registro es del subagente «Buscar» que corría a esa hora y nombra la fuente en su descripción (las revisadas de paso, del único en curso que la usó en sus herramientas). El CV del principal son tramos suyos que verifican un CV de ese día, sin los que verificó un subagente de la sesión.
+- **Descartado**: que cada búsqueda anote su subagente o su costo (deja fuera el historial y depende de que el agente lo recuerde).
+- **Límites**: es una aproximación. Los «vistos» suman por término, con repetidos, así que comparar fuentes pide cuidado; las cifras acumulan primeras pasadas y corridas diarias. El gasto del CV en el principal no incluye lecturas previas al primer tramo ni el contexto que deja para después. La mayoría de los CV se escriben dentro del subagente de preparación y siguen contados ahí.
+
 ## Pendientes de decisión
 
 Ninguna: D1 a D18 están cerradas (2026-11-15). Queda abierto el mecanismo de intercambio de señales de D18, que se define al construirlo, y las confirmaciones del usuario 1 de la Fase 2 en `docs/tracking/todos.md`.

@@ -3,6 +3,7 @@ import json
 import pytest
 
 from agente0.__main__ import main
+from agente0.busquedas import Consulta
 from agente0.consumo import carpeta_transcripts, costo, por_proceso, ultimas_sesiones
 from agente0.datos import REPO
 
@@ -16,10 +17,10 @@ USO = {
 }  # a precio Sonnet: 0,002 + 0,4 + 0,1 + 0,198 = 0,70 USD
 
 
-def _turno(id_, *bloques):
+def _turno(id_, *bloques, minuto=0):
     return {
         "type": "assistant",
-        "timestamp": "2030-01-15T15:00:00.000Z",
+        "timestamp": f"2030-01-15T15:{minuto:02}:00.000Z",
         "message": {"id": id_, "usage": USO, "content": list(bloques)},
     }
 
@@ -27,6 +28,16 @@ def _turno(id_, *bloques):
 def _escribir(archivo, lineas):
     archivo.parent.mkdir(parents=True, exist_ok=True)
     archivo.write_text("".join(json.dumps(linea) + "\n" for linea in lineas), encoding="utf-8")
+
+
+def _bash(comando):
+    return {"type": "tool_use", "id": comando, "name": "Bash", "input": {"command": comando}}
+
+
+def _subagente(sesion, numero, descripcion, *lineas):
+    hijo = sesion / "subagents" / f"agent-{numero}.jsonl"
+    _escribir(hijo, lineas)
+    hijo.with_suffix(".meta.json").write_text(json.dumps({"toolUseId": str(numero), "description": descripcion}))
 
 
 @pytest.fixture
@@ -108,3 +119,79 @@ def test_costo_por_proceso(tmp_path, monkeypatch):
     assert resultado["subagentes"]["preparar postulación"]["n"] == 1
     assert resultado["postulacion_por_portal"]["Portal inventado"]["usd_mediana"] == 2.8
     assert list(resultado["postulacion_por_preguntas"]) == ["1 a 5"]
+
+
+def test_costo_por_resultado_visto_y_aviso_leido(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    carpeta = carpeta_transcripts(REPO)
+    de_paso = "Empresa Inventada (portal de empleo)"
+    _escribir(carpeta / "sesion03.jsonl", [_turno("m0")])
+    # Dos buscadores a la vez: cada consulta va al que nombra su fuente, o al que la usó si nadie la nombra.
+    for numero, descripcion, bloques in (
+        (1, "Buscar en Laborum", []),
+        (2, "Buscar en portales corporativos", [_bash(f'registrar "{de_paso}"')]),
+        (3, "Buscar solo puntaje", []),
+    ):
+        _subagente(carpeta / "sesion03", numero, descripcion, _turno("s1", *bloques), _turno("s2", minuto=10))
+    registro = tmp_path / "datos" / "busquedas" / "registro.jsonl"
+    registro.parent.mkdir(parents=True)
+    registro.write_text(
+        "".join(
+            Consulta(
+                fecha=f"2030-01-15T{hora}:05:00+00:00",
+                fuente=fuente,
+                consulta="cargo inventado",
+                paginas=1,
+                vistas=vistas,
+                lecturas=lecturas,
+                nuevas=0,
+                cubre_desde="2030-01-01",
+            ).model_dump_json()
+            + "\n"
+            for hora, fuente, vistas, lecturas in (
+                (15, "Laborum", 50, 2),
+                (15, "Portales corporativos", 30, 1),
+                (15, de_paso, 20, 1),
+                (18, "Laborum", 999, 9),
+            )
+        )
+    )
+    resultado = por_proceso(REPO, tmp_path / "datos")
+    fuentes = resultado["busqueda_por_fuente"]
+    assert fuentes["Laborum"] == {
+        "subagentes": 1,
+        "usd": 1.4,
+        "vistas": 50,
+        "lecturas": 2,
+        "usd_por_100_vistas": 2.8,
+        "usd_por_lectura": 0.7,
+    }
+    assert (fuentes["Portales corporativos"]["vistas"], fuentes["Portales corporativos"]["lecturas"]) == (50, 2)
+    assert (fuentes["total"]["subagentes"], fuentes["total"]["usd"]) == (2, 2.8)
+    assert resultado["busqueda_sin_registro"] == {"subagentes": 1, "usd": 1.4}
+
+
+def test_cv_hecho_por_el_agente_principal(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    carpeta = carpeta_transcripts(REPO)
+    propio, delegado, anterior = (f"empresa-inventada-cargo-{n}" for n in ("aaaaaa", "bbbbbb", "cccccc"))
+    for id_, fecha in ((propio, "2030-01-15"), (delegado, "2030-01-15"), (anterior, "2029-12-01")):
+        (tmp_path / "datos" / "oportunidades" / id_ / "cv" / fecha).mkdir(parents=True)
+
+    def verificar(id_):
+        return _bash(f"ID={id_}; python -m agente0 cv verificar $D/cv_ats.tex $D/limites.json")
+
+    agente = {"type": "tool_use", "id": "1", "name": "Agent", "input": {}}
+    _escribir(
+        carpeta / "sesion04.jsonl",
+        [
+            # El CV de otro día solo se leyó como plantilla: no reparte el gasto.
+            _turno("m1", _bash(f"cp $O/{anterior}/cv/x/cv_ats.tex ."), verificar(propio)),
+            _turno("m2", agente),
+            *(_turno(f"m{n}") for n in range(3, 8)),
+            _turno("m8", verificar(delegado)),
+        ],
+    )
+    _subagente(carpeta / "sesion04", 1, "Preparar postulación", _turno("s1", verificar(delegado)))
+    resultado = por_proceso(REPO, tmp_path / "datos")["cv_en_agente_principal"]
+    assert resultado == {"adaptar CV (1 vacante)": {"n": 1, "usd_mediana": 0.7, "usd_min": 0.7, "usd_max": 0.7}}
