@@ -44,7 +44,7 @@ Costo: subagentes con registro de búsquedas, repartidos por resultados vistos c
 
 (*) Por código desde el 28–29 nov; el USD histórico mezcla corridas manuales. Muestra chica (4 a 6 días por fuente) y LinkedIn aún arrastra rezago por su tope diario de páginas.
 
-Navegador y web, USD estimados en 30 días (mediana de las últimas 3 corridas por fuente): hoy, cada 3 días, ~50. Propuesta pendiente de aprobación, ~27: LinkedIn cada 3 días; Trabajando.com, Laborum, Computrabajo, portales corporativos y de empresas cada 7; headhunters cada 14. Es optimista: una corrida más espaciada lee más avisos.
+Navegador y web, USD estimados en 30 días (mediana de las últimas 3 corridas por fuente): hoy, cada 3 días, ~50. Propuesta descartada por el usuario el 1 dic (sigue cada 3 días), ~27: LinkedIn cada 3 días; Trabajando.com, Laborum, Computrabajo, portales corporativos y de empresas cada 7; headhunters cada 14. Es optimista: una corrida más espaciada lee más avisos.
 
 ## Sesiones
 
@@ -72,3 +72,4 @@ Navegador y web, USD estimados en 30 días (mediana de las últimas 3 corridas p
 | 1 dic (B32, subagente) | todos: 1 subagente de prueba sin herramientas, comparado con 10 del 30 nov, y cierre de B32 | ~0,4 al registrar (subagente 0,06; principal contexto inicial 38 k, máx ~62 k) | subagente de 39,0 k a 22,7 k; sin cambios |
 | 1 dic (B33 y B34) | todos y guardar: sin subagentes; B33 aplazado, tabla de rendimiento por fuente y propuesta de frecuencia | ~0,9 al registrar (principal, contexto inicial 38 k, máx 111 k) | la propuesta de frecuencia (~50 a ~27 USD en 30 días) espera aprobación; nada aplicado |
 | 1 dic (reordenar TO DO) | todos y guardar: sin subagentes; B33 pasa al final de su sección | ~0,3 al registrar (principal, contexto inicial 38 k, máx ~55 k) | sin cambios |
+| 1 dic (cierre B34) | todos y guardar: sin subagentes; decisión de frecuencia y cierre de B34 | ~0,4 al registrar (principal, contexto inicial 38 k, máx ~73 k) | sin cambios |

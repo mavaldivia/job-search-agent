@@ -2,6 +2,12 @@
 
 Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo descartado sin un motivo nuevo.
 
+## 2026-12-01 — Frecuencia de búsqueda: no se escalona por rendimiento (B34)
+
+- **Elegido** (usuario 1): se mantiene la frecuencia del 2026-11-30: por código en cada corrida; navegador y web, cada 3 días.
+- **Descartado**: escalonar según el rendimiento por fuente (una cada 3 días, otras cada 7 y cada 14), estimado en ~27 USD en 30 días contra ~50: las vacantes se verían más tarde y podrían cerrar antes, con una muestra todavía chica.
+- **Condición para reabrir**: que el usuario lo pida o que el gasto medido de navegador y web en 30 días supere con claridad los ~50 USD estimados.
+
 ## 2026-12-01 — Menos contexto inicial: fuera conectores, Artifacts y skills ajenas (B32)
 
 - **Decidido** (el usuario 1 delegó la comprobación): en `.claude/settings.local.json`, `disableClaudeAiConnectors`, `enableArtifact: false` y `skillOverrides` en `user-invocable-only` para las skills ajenas al agente (se siguen invocando con `/nombre`). Quedan visibles las de Chrome.

@@ -44,9 +44,6 @@
 
 > Objetivo: bajar el costo por proceso sin perder calidad. Línea base en `docs/tracking/consumo.md`. Cada prueba fija su criterio antes de correr y nada cambia de modelo o de comportamiento sin la aprobación del usuario 1.
 
-- [ ] **B34 · Rediseñar la búsqueda según lo que rinde** [dep: B30, B31]: frecuencia por fuente según vacantes sobre el umbral por dólar, y separar descubrir (modelo barato, si B30 lo permite) de puntuar contra el perfil (Sonnet, sin navegador). (I:7 C:4 H:5 → 1.48)
-  - Claude: tabla de rendimiento por fuente y propuesta con su costo estimado. Separar descubrir de puntuar ya está hecho para Get on Board (B37, 2026-11-28); la réplica en las otras fuentes web sin sesión quedó en B39 y B40. Frecuencia aprobada el 2026-11-30 (por código en cada corrida; navegador y web cada 3 días, ver `decisiones.md`). Tabla de rendimiento y propuesta hechas el 2026-12-01 (ver `consumo.md`); falta aprobar las frecuencias y aplicarlas en la skill.
-  - Usuario: aprobar qué fuentes bajan de frecuencia.
 - [ ] **B35 · Una operación por sesión**: comparar el costo de postular en una sesión limpia contra una larga y, si rinde, que el agente proponga `/clear` al terminar cada operación del menú. (I:8 C:2 H:5 → 3.16)
   - Claude: medir las próximas postulaciones y ajustar las skills si se confirma.
   - Usuario: hacer `/clear` cuando se le proponga y no retomar sesiones tras pausas largas.

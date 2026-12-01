@@ -73,6 +73,7 @@
 - [x] **B40 · Búsqueda por código en Himalayas y Take a Luk**: `python -m agente0 himalayas | takealuk listar | leer | registrar`. Himalayas recorre por su API sin llave todo lo abierto a Chile; Take a Luk, el listado de empleos en Chile, que su robots.txt permite paginar; lo ya listado no vuelve a salir. Primera pasada medida sobre copia: USD 1,85 y 0,98. Aprobado por el usuario 1 y traspasado a sus datos (2026-11-29, ver `docs/decisiones.md`). Sin medir una corrida diaria.
 - [x] **B31 · Medir por vacante explorada y el CV hecho en el principal**: `consumo procesos` cruza el registro de búsquedas con el subagente que corría (USD por 100 resultados vistos y por aviso leído, por fuente) y separa el CV que escribió el agente principal, con pruebas de integración (2026-11-30, ver `docs/decisiones.md`).
 - [x] **B32 · Reducir el contexto inicial**: historial del estado movido fuera de `CLAUDE.md` y, en `.claude/settings.local.json`, sin conectores de claude.ai, Artifacts ni skills ajenas a la vista. Inicio interactivo de 54,6 k a 37,8 k y subagente de 39,0 k a 22,7 k (2026-12-01, ver `docs/decisiones.md`).
+- [x] **B34 · Rediseñar la búsqueda según lo que rinde**: descubrir quedó separado de puntuar en las cuatro fuentes por código (B37, B39, B40), medido el rendimiento por fuente (`tracking/consumo.md`) y aprobada la frecuencia (por código en cada corrida; navegador y web cada 3 días). La propuesta de escalonar a 7 y 14 días se descartó: la skill no cambia (2026-12-01, ver `docs/decisiones.md`).
 
 ### Transversal
 
