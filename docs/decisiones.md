@@ -692,6 +692,12 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 - **Descartado**: reescribir o resumir los archivos originales.
 - **Por qué**: son el contexto base que entregó el usuario 1. Las contradicciones entre ellos están en `$AGENTE0_DATOS/origen/` (material de partida) §16 y se resuelven con él.
 
+## 2026-11-30 — Postulación que el usuario hizo por su cuenta
+
+- **Elegido**: se registra con las funciones de `postulaciones` sin pasar por la compuerta (no es un envío del agente): autonomía 0, aprobación que dice que la hizo el usuario, en lugar del CV un archivo que declara que no se conoce, renta marcada como recuerdo suyo y evidencia de la verificación en el portal. La fecha es la de la verificación, con una nota en la planilla.
+- **Descartado**: agregar solo la fila a la planilla (la antiduplicación no la vería) y construir ahora un comando propio (primer caso; se hace si se repite).
+- **Consecuencia**: ese registro cuenta como un envío del día para el límite del portal.
+
 ## Pendientes de decisión
 
 Ninguna: D1 a D18 están cerradas (2026-11-15). Queda abierto el mecanismo de intercambio de señales de D18, que se define al construirlo, y las confirmaciones del usuario 1 de la Fase 2 en `docs/tracking/todos.md`.
