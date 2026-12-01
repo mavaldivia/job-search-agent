@@ -23,6 +23,29 @@ En USD a precio de lista por modelo (no es lo que descuenta el plan; sirve para 
 - Buscar (58 subagentes con registro, 9 sin él): 0,66 USD por 100 resultados vistos y 0,19 por aviso leído. Por fuente van de 0,19 a 5,73 por 100 vistos; la tabla sale con `consumo procesos` (`busqueda_por_fuente`).
 - CV escrito por el agente principal (9 casos): mediana 0,41 (0,32–1,08), contra 0,86 en subagente propio (5 casos). No es comparable directo: al principal no se le cuenta lo leído antes ni el contexto que le queda.
 
+## Rendimiento por fuente (20–30 nov, después de la primera pasada de cada una)
+
+Costo: subagentes con registro de búsquedas, repartidos por resultados vistos cuando uno cubrió varias fuentes. Nuevas, Top y enviadas: según la primera fuente de cada oportunidad. El criterio «sobre ambos umbrales» no sirve para comparar: son 8 en total, ninguna registrada después del 22 nov.
+
+| Fuente | USD | Nuevas | Entraron al Top | Enviadas | USD por entrada al Top |
+|---|---|---|---|---|---|
+| LinkedIn Jobs | 7,99 | 24 | 19 | 6 | 0,42 |
+| Take a Luk (*) | 3,35 | 15 | 6 | 0 | 0,56 |
+| Himalayas (*) | 4,11 | 4 | 3 | 3 | 1,37 |
+| Chiletrabajos (*) | 5,25 | 6 | 3 | 1 | 1,75 |
+| Get on Board (*) | 4,50 | 8 | 2 | 0 | 2,25 |
+| Portales corporativos | 3,59 | 4 | 1 | 1 | 3,59 |
+| Computrabajo | 5,03 | 5 | 1 | 0 | 5,03 |
+| Laborum | 5,26 | 3 | 1 | 1 | 5,26 |
+| Trabajando.com | 5,76 | 2 | 1 | 2 | 5,76 |
+| Headhunters y executive search | 5,28 | 1 | 0 | 0 | — |
+| BNE | 2,18 | 2 | 0 | 0 | — |
+| Portales de empleo de empresas puntuales (2) | 1,81 | 0 | 0 | 0 | — |
+
+(*) Por código desde el 28–29 nov; el USD histórico mezcla corridas manuales. Muestra chica (4 a 6 días por fuente) y LinkedIn aún arrastra rezago por su tope diario de páginas.
+
+Navegador y web, USD estimados en 30 días (mediana de las últimas 3 corridas por fuente): hoy, cada 3 días, ~50. Propuesta pendiente de aprobación, ~27: LinkedIn cada 3 días; Trabajando.com, Laborum, Computrabajo, portales corporativos y de empresas cada 7; headhunters cada 14. Es optimista: una corrida más espaciada lee más avisos.
+
 ## Sesiones
 
 | Fecha | Etapas | USD | Mejora |
@@ -47,3 +70,4 @@ En USD a precio de lista por modelo (no es lo que descuenta el plan; sirve para 
 | 1 dic (B32) | todos: sin subagentes; desglose del contexto inicial, 7 llamadas de prueba (~0,5 aparte) y ajustes | ~1,5 al registrar (principal, contexto máx ~134 k) | inicio sin interfaz de 37,1 k a ~28 k; `CLAUDE.md` de 5,3 k a 4,5 k |
 | 1 dic (B32, medición interactiva) | todos y guardar: sin subagentes; medición del inicio con los transcripts y anotación | ~0,4 al registrar (principal, contexto inicial 38 k, máx ~70 k) | inicio interactivo de 54,6 k a 37,8 k; sin cambios |
 | 1 dic (B32, subagente) | todos: 1 subagente de prueba sin herramientas, comparado con 10 del 30 nov, y cierre de B32 | ~0,4 al registrar (subagente 0,06; principal contexto inicial 38 k, máx ~62 k) | subagente de 39,0 k a 22,7 k; sin cambios |
+| 1 dic (B33 y B34) | todos y guardar: sin subagentes; B33 aplazado, tabla de rendimiento por fuente y propuesta de frecuencia | ~0,9 al registrar (principal, contexto inicial 38 k, máx 111 k) | la propuesta de frecuencia (~50 a ~27 USD en 30 días) espera aprobación; nada aplicado |
