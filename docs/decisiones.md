@@ -2,6 +2,14 @@
 
 Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo descartado sin un motivo nuevo.
 
+## 2026-12-01 — Menos contexto inicial: fuera conectores, Artifacts y skills ajenas (B32)
+
+- **Decidido** (el usuario 1 delegó la comprobación): en `.claude/settings.local.json`, `disableClaudeAiConnectors`, `enableArtifact: false` y `skillOverrides` en `user-invocable-only` para las skills ajenas al agente (se siguen invocando con `/nombre`). Quedan visibles las de Chrome.
+- **Evidencia** (204 transcripts de sesiones y subagentes): sin uso de Drive, Lovable, Canva ni Artifacts; una sola llamada accidental a Claude Docs. La skill `chrome-browser` sí se había activado, por eso no se oculta.
+- **Medición** (llamadas reales sin interfaz): de 37,1 k a ~28 k de entrada; con Chrome activo, 30,3 k, con sus 20 herramientas conectadas. Falta medir una sesión interactiva (antes: 54,6 k) y un subagente (antes: ~37 k).
+- **Descartado**: ponerlo en `settings.json` (se impondría a toda instalación del repo) y `disableBundledSkills` (quita también los comandos).
+- **Condición para reabrir**: que una operación necesite algo de lo apagado.
+
 ## 2026-11-30 — Búsqueda por código: se da por buena y la revisión queda al final (B38)
 
 - **Decidido** (usuario 1): seguir con la búsqueda por código asumiendo que funciona bien; la revisión de cobertura queda como último punto de la sección Eficiencia.
