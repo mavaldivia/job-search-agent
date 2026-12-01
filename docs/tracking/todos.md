@@ -44,9 +44,6 @@
 
 > Objetivo: bajar el costo por proceso sin perder calidad. Línea base en `docs/tracking/consumo.md`. Cada prueba fija su criterio antes de correr y nada cambia de modelo o de comportamiento sin la aprobación del usuario 1.
 
-- [ ] **B38 · Medir la búsqueda por código en Get on Board en uso real** [dep: B37]: la primera corrida sobre los datos reales vuelve a listar los 30 días una vez; las siguientes muestran solo lo nuevo, y ese gasto diario no está medido. Criterio: una corrida diaria cuesta claramente menos que la mediana por fuente (1,12) y no aparece ninguna vacante afín del portal que el listado no traiga. (I:6 C:2 H:7 → 3.24)
-  - Claude: usar `getonboard` en la próxima búsqueda con un subagente «Buscar en Get on Board», medir la primera corrida y al menos una diaria, y anotarlo en `consumo.md`; si no baja, revisar qué se lee de cada aviso. Primera corrida real hecha el 2026-11-28: USD 0,68 contra la mediana de 1,12 (ver `consumo.md`). Pendiente la corrida diaria, desde el 2026-11-29; en la misma sesión, medir también la diaria de Chiletrabajos (B39) y las de Himalayas y Take a Luk (B40), contra 0,92–1,97 y 1,04–1,41 de sus corridas manuales. Corrida diaria medida el 2026-11-30 (ver `consumo.md`): las cuatro entre 0,33 y 0,38 USD; la primera parte del criterio se cumple y falta que el usuario confirme que no vio una vacante afín fuera del listado.
-  - Usuario: avisar si ve en el portal una vacante afín que no haya salido.
 - [ ] **B31 · Medir por vacante explorada y el CV hecho en el principal**: `consumo procesos` hoy no cruza el registro de búsquedas (costo por resultado visto y por aviso leído) ni separa el CV adaptado sin subagente. (I:5 C:2 H:7 → 2.96)
   - Claude: agregar ambos al comando con sus pruebas.
 - [ ] **B32 · Reducir el contexto inicial**: cada sesión parte con ~54 k y cada subagente con ~37 k (19 % y 29 % de su gasto). Falta saber cuánto es de conectores y skills que este proyecto no usa y cuánto de las instrucciones. (I:7 C:2 H:5 → 2.96)
@@ -64,3 +61,6 @@
 - [ ] **B36 · Compactación anticipada** [dep: B35]: probar `CLAUDE_CODE_AUTO_COMPACT_WINDOW` en 200 k solo si las sesiones siguen pasando de ahí. Ahorro bruto máximo estimado ~9 %; riesgo de perder detalle a mitad de una postulación. (I:3 C:2 H:3 → 1.50)
   - Claude: configurarlo en `.claude/settings.json`, nunca activo en la primera prueba durante un envío real, y comparar.
   - Usuario: aprobar la prueba.
+- [ ] **B38 · Revisión de cobertura de la búsqueda por código en uso real** [dep: B37]: por ahora se asume que funciona bien y se sigue usando (usuario 1, 2026-11-30). El costo ya cumplió el criterio (corrida diaria de las cuatro fuentes entre 0,33 y 0,38 USD, contra una mediana de 1,12) y el contraste del 2026-11-30 en Get on Board no halló vacantes fuera del recorrido por categorías. Falta solo que en uso real no aparezca una vacante afín del portal que el listado no traiga. (I:6 C:2 H:7 → 3.24)
+  - Claude: si aparece una, revisar por qué quedó fuera.
+  - Usuario: avisar si ve en el portal una vacante afín que no haya salido.

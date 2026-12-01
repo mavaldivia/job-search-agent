@@ -2,6 +2,12 @@
 
 Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo descartado sin un motivo nuevo.
 
+## 2026-11-30 — Búsqueda por código: se da por buena y la revisión queda al final (B38)
+
+- **Decidido** (usuario 1): seguir con la búsqueda por código asumiendo que funciona bien; la revisión de cobertura queda como último punto de la sección Eficiencia.
+- **Contraste** (Get on Board, solo lectura): la búsqueda de la API con los términos guardados halló 103 avisos desde el 2026-10-31 y todos están entre los 371 del recorrido por categorías. No cubre lo que muestra la web ni la elección de qué leer.
+- **Condición para reabrir**: la de B39 y B40 (una vacante afín fuera del listado o un costo que no baje).
+
 ## 2026-11-30 — Frecuencia de búsqueda por fuente
 
 - **Elegido** (aprobado por el usuario 1): las fuentes con búsqueda por código se corren en cada corrida; las de navegador y web, solo si pasaron 3 días desde su última búsqueda, si nunca se han buscado o si el usuario pide la búsqueda completa.
