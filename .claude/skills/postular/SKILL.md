@@ -60,7 +60,7 @@ La navegación es lo que más tokens gasta, y casi todo es evitable: una captura
 5. Clic con `ref` (o `scroll_to` con `ref`) en vez de coordenadas.
 6. Captura, solo si lo visual es lo que importa: la evidencia de la confirmación (§4.5), la vista previa con el CV adjunto, un control personalizado cuyo estado no se refleja en el DOM (por ejemplo los de Aira) o decidir si hay CAPTCHA o login. Con `scale: 0.5` (cuesta un cuarto) o `zoom` sobre la `region` del campo, no a pantalla completa.
 
-Antes de `file_upload`, comprobar con `javascript_tool` el `id`, `name` y `accept` del `input[type=file]` y la página donde está (la descripción de `find` no basta: en Computrabajo describió como «documentos» el campo de la foto). Si el archivo está en la carpeta de datos y `file_upload` lo rechaza, pedir `/add-dir` de esa carpeta o copiar el PDF (mismo hash) a la carpeta temporal de la sesión.
+Antes de `file_upload`, comprobar con `javascript_tool` el `id`, `name` y `accept` del `input[type=file]` y la página donde está (la descripción de `find` no basta: en Computrabajo describió como «documentos» el campo de la foto). Si el archivo está en la carpeta de datos y `file_upload` lo rechaza, pedir `/add-dir` de esa carpeta o copiar el PDF (mismo hash) a una carpeta temporal dentro del repo y ignorada por git (la carpeta de datos, `/tmp` y el scratchpad de la sesión fueron rechazados el 2026-12-01); borrar la copia al terminar.
 
 Además: encadenar con `browser_batch` los pasos que se pueden prever (llenar varios campos y leer sus valores en una sola ida), no repetir una lectura de una página que no cambió y recordar que las `ref` se pierden al navegar o al reacomodarse el formulario.
 
