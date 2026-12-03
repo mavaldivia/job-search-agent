@@ -21,6 +21,12 @@ def test_guardar_y_cargar_conservan_la_lista(tmp_path):
     ]
 
 
+def test_una_fuente_se_marca_para_revisarla_siempre_y_por_defecto_no(tmp_path):
+    guardar(tmp_path, [LINKEDIN, {**GETONBOARD, "siempre": True}])
+
+    assert {f.nombre: f.siempre for f in cargar(tmp_path)} == {"LinkedIn Jobs": False, "Get on Board": True}
+
+
 def test_agregar_suma_sin_tocar_las_demas(tmp_path):
     guardar(tmp_path, [LINKEDIN])
 

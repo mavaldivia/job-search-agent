@@ -731,6 +731,17 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 - **Línea base** (12 envíos, 19 nov a 2 dic, todos en sesiones que partieron con más de 70 k): mediana de 1,68 USD y 35 turnos por envío, 0,043 USD por turno. El costo por turno sube ~0,009 por cada 100 k de contexto medio (ajuste ruidoso): el ahorro posible es acotado y los turnos por envío (de 5 a 53) pesan más.
 - **Límites**: los subagentes parten siempre limpios y no entran en la comparación (se ven en `subagentes_usd`). Con pocos envíos y tan dispersos el veredicto puede cambiar con cada corrida.
 
+## 2026-12-02 — Tope de búsqueda de riesgo alto al doble, de forma permanente
+
+- **Elegido**: a pedido del usuario 1, `busqueda.topes_por_riesgo.alto` pasa de 3 páginas y 10 lecturas por día a 6 y 20, y queda así hasta que lo vuelva a cambiar (vive en `configuracion.json`, no es de una sola corrida como el 100 % de `/postular100`). Solo cambia el tope de lectura de la búsqueda.
+- **No cambia**: el límite diario de envíos (3) ni el tope de nivel (50 %) del riesgo alto, ni su clasificación de riesgo.
+- **Riesgo asumido**: el portal de riesgo alto es el que más vigila el tráfico automatizado y una restricción afecta la cuenta del usuario. Si aparece aviso de bloqueo, CAPTCHA o verificación, la búsqueda corta y se vuelve a 3 y 10.
+
+## 2026-12-02 — Fuentes que se revisan en cada corrida (`siempre`)
+
+- **Elegido**: `fuentes.json` suma el campo `siempre` (falso por defecto). Una fuente marcada `siempre: true` se busca en cada corrida, sin la espera de 3 días de la decisión del 2026-11-30 (skill `actualizar_postulaciones_potenciales` §1; `busqueda resumen` lo trae). Cada pasada cierra su consulta con `cubre_desde` y la siguiente parte desde esa fecha de corte (`busqueda pendiente`), que ya existía. El usuario 1 la activó en tres portales de empleo de empresas de su interés, que además se separaron de «Portales corporativos» como fuentes propias (B20).
+- **Descartado**: listar esos portales por nombre en la skill (es dato del usuario y el repo es público) y un campo de frecuencia en días por fuente (nadie lo pidió).
+
 ## Pendientes de decisión
 
 Ninguna: D1 a D18 están cerradas (2026-11-15). Queda abierto el mecanismo de intercambio de señales de D18, que se define al construirlo, y las confirmaciones del usuario 1 de la Fase 2 en `docs/tracking/todos.md`.

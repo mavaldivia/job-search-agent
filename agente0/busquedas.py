@@ -82,6 +82,7 @@ class ResumenFuente(BaseModel):
     fuente: str
     riesgo: Riesgo
     activa: bool
+    siempre: bool
     ultima_busqueda: date | None
     consultas_distintas: int
 
@@ -227,6 +228,7 @@ def resumen(raiz: Path) -> list[ResumenFuente]:
                 fuente=f.nombre,
                 riesgo=f.riesgo,
                 activa=f.activa,
+                siempre=f.siempre,
                 ultima_busqueda=max((c.fecha.date() for c in propias), default=None),
                 consultas_distintas=len({normalizar(c.consulta) for c in propias}),
             )

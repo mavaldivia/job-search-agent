@@ -19,6 +19,8 @@ class FuenteBusqueda(BaseModel):
     metodo: Literal["web", "navegador"]
     riesgo: Literal["alto", "medio", "bajo"]
     activa: bool = True
+    # El usuario pidió revisarla en cada corrida, sin la espera de 3 días de las demás fuentes.
+    siempre: bool = False
 
 
 _LISTA = TypeAdapter(list[FuenteBusqueda])

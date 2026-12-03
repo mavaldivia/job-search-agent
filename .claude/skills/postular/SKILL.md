@@ -81,6 +81,7 @@ Las lecciones de cada portal viven en `portales/` (en esta carpeta). Antes de le
 | Eightfold | `portales/eightfold.md` |
 | Phenom (sitio de empleos de empresa con login a Workday) | `portales/phenom.md` |
 | Robert Half | `portales/roberthalf.md` |
+| Take a Luk | `portales/takealuk.md` |
 | LinkedIn Jobs («Solicitud sencilla») | `portales/linkedin.md` |
 
 Un portal sin archivo se trabaja con las reglas de esta skill; al terminar, dejar la lección nueva en el reporte para que el agente principal cree su archivo.
