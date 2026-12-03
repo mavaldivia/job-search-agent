@@ -35,6 +35,10 @@ INICIO_POSTULACION = re.compile(r"/cv/|autonomia evaluar|postulacion crear|\"pos
 MARCA_CV = re.compile(r'cv_ats\.tex|base_ats|agente0 cv verificar|"adaptar_cv"|/cv/[\w-]+/(auditoria|resumen)\.md')
 VERIFICACION_CV = re.compile(r"^Bash .*agente0 cv verificar", re.S)
 TURNOS_DE_HUECO = 3
+# B35: una sesión es limpia si su primera postulación parte con este contexto o menos (tras `/clear`).
+CONTEXTO_LIMPIO = 60_000
+ENVIOS_LIMPIOS_MINIMOS = 5
+AHORRO_MINIMO = 0.25
 
 
 def carpeta_transcripts(repo: Path) -> Path:
@@ -209,9 +213,19 @@ def _postulaciones(turnos: list, subagentes: list, datos: Path):
                 i,
             )
             envio = json.loads(envios[-1].read_text(encoding="utf-8"))
-            gasto = _total(turnos[inicio : i + 1])
-            gasto += sum(s["usd"] for s in subagentes if s["turno"] is not None and inicio <= s["turno"] <= i)
-            yield envio.get("portal") or "sin portal", len(envio.get("respuestas", [])), gasto
+            tramo = turnos[inicio : i + 1]
+            hijos = sum(s["usd"] for s in subagentes if s["turno"] is not None and inicio <= s["turno"] <= i)
+            yield {
+                "portal": envio.get("portal") or "sin portal",
+                "preguntas": len(envio.get("respuestas", [])),
+                "gasto": _total(tramo) + hijos,
+                "principal": _total(tramo),
+                "subagentes": hijos,
+                "turnos": len(tramo),
+                "contexto_inicial": tramo[0]["contexto"],
+                "contexto_medio": sum(t["contexto"] for t in tramo) / len(tramo),
+                "dia": tramo[0]["dia"],
+            }
             corte = i + 1
 
 
@@ -336,10 +350,11 @@ def por_proceso(repo: Path, datos: Path | None = None) -> dict:
             grupo["vistas"] += sum(c.vistas for c in propias)
             grupo["lecturas"] += sum(c.lecturas for c in propias)
         cvs += _cv_en_principal(turnos, subagentes, dias_con_cv)
-        for portal, preguntas, gasto in _postulaciones(turnos, subagentes, datos) if datos else ():
+        for envio in _postulaciones(turnos, subagentes, datos) if datos else ():
+            preguntas = envio["preguntas"]
             tamano = "sin preguntas" if not preguntas else "1 a 5" if preguntas <= 5 else "6 o más"
-            portales.setdefault(portal, []).append(gasto)
-            tamanos.setdefault(tamano, []).append(gasto)
+            portales.setdefault(envio["portal"], []).append(envio["gasto"])
+            tamanos.setdefault(tamano, []).append(envio["gasto"])
     return {
         "subagentes": _estadistica(procesos),
         "cv_en_agente_principal": _estadistica({"adaptar CV (1 vacante)": cvs} if cvs else {}),
@@ -348,4 +363,66 @@ def por_proceso(repo: Path, datos: Path | None = None) -> dict:
         "postulacion_por_portal": _estadistica(portales),
         "postulacion_por_preguntas": _estadistica(tamanos),
         "etapas_usd": _ordenar(etapas),
+    }
+
+
+def _grupo_envios(envios: list[dict]) -> dict:
+    if not envios:
+        return {"n": 0}
+    return {
+        "n": len(envios),
+        "principal_usd_mediana": round(median(e["principal_usd"] for e in envios), 2),
+        "turnos_mediana": median(e["turnos"] for e in envios),
+        "usd_por_turno_mediana": round(median(e["principal_usd"] / e["turnos"] for e in envios), 3),
+    }
+
+
+def _ahorro(base: dict, limpia: dict, campo: str) -> float | None:
+    if not base.get("n") or not limpia.get("n") or not base[campo]:
+        return None
+    return round(1 - limpia[campo] / base[campo], 2)
+
+
+def por_envios(repo: Path, datos: Path) -> dict:
+    """B35: gasto del agente principal por envío confirmado, en sesiones limpias contra largas. Una sesión es
+    limpia si su primera postulación parte con CONTEXTO_LIMPIO o menos; todos sus envíos cuentan en ese grupo."""
+    archivos, skills = _sesiones(repo)
+    envios = []
+    for archivo in archivos:
+        turnos, subagentes = _leer_sesion(archivo, skills)
+        sesion = list(_postulaciones(turnos, subagentes, datos))
+        limpia = bool(sesion) and sesion[0]["contexto_inicial"] <= CONTEXTO_LIMPIO
+        envios += [
+            {
+                "dia": e["dia"],
+                "sesion": archivo.stem[:8],
+                "limpia": limpia,
+                "contexto_inicial_k": round(e["contexto_inicial"] / 1000),
+                "contexto_medio_k": round(e["contexto_medio"] / 1000),
+                "turnos": e["turnos"],
+                "principal_usd": round(e["principal"], 2),
+                "subagentes_usd": round(e["subagentes"], 2),
+            }
+            for e in sesion
+        ]
+    base = _grupo_envios([e for e in envios if not e["limpia"]])
+    limpia = _grupo_envios([e for e in envios if e["limpia"]])
+    por_envio = _ahorro(base, limpia, "principal_usd_mediana")
+    por_turno = _ahorro(base, limpia, "usd_por_turno_mediana")
+    if limpia["n"] < ENVIOS_LIMPIOS_MINIMOS:
+        veredicto = f"sin conclusión: {limpia['n']} de {ENVIOS_LIMPIOS_MINIMOS} envíos limpios"
+    elif max(por_envio or 0, por_turno or 0) >= AHORRO_MINIMO:
+        veredicto = "rinde"
+    else:
+        veredicto = "no rinde"
+    return {
+        "criterio": f"limpia: la primera postulación de la sesión parte con {CONTEXTO_LIMPIO // 1000} k o menos; "
+        f"rinde con {ENVIOS_LIMPIOS_MINIMOS} o más envíos limpios y un ahorro de {AHORRO_MINIMO:.0%} o más "
+        "por envío o por turno",
+        "base_sesion_larga": base,
+        "sesion_limpia": limpia,
+        "ahorro_por_envio": por_envio,
+        "ahorro_por_turno": por_turno,
+        "veredicto": veredicto,
+        "envios": sorted(envios, key=lambda e: e["dia"] or ""),
     }

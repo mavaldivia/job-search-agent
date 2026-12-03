@@ -4,7 +4,7 @@ import pytest
 
 from agente0.__main__ import main
 from agente0.busquedas import Consulta
-from agente0.consumo import carpeta_transcripts, costo, por_proceso, ultimas_sesiones
+from agente0.consumo import carpeta_transcripts, costo, por_envios, por_proceso, ultimas_sesiones
 from agente0.datos import REPO
 
 # Transcripts inventados: solo reproducen la forma de los de Claude Code.
@@ -17,11 +17,11 @@ USO = {
 }  # a precio Sonnet: 0,002 + 0,4 + 0,1 + 0,198 = 0,70 USD
 
 
-def _turno(id_, *bloques, minuto=0):
+def _turno(id_, *bloques, minuto=0, uso=USO):
     return {
         "type": "assistant",
         "timestamp": f"2030-01-15T15:{minuto:02}:00.000Z",
-        "message": {"id": id_, "usage": USO, "content": list(bloques)},
+        "message": {"id": id_, "usage": uso, "content": list(bloques)},
     }
 
 
@@ -195,3 +195,30 @@ def test_cv_hecho_por_el_agente_principal(tmp_path, monkeypatch):
     _subagente(carpeta / "sesion04", 1, "Preparar postulación", _turno("s1", verificar(delegado)))
     resultado = por_proceso(REPO, tmp_path / "datos")["cv_en_agente_principal"]
     assert resultado == {"adaptar CV (1 vacante)": {"n": 1, "usd_mediana": 0.7, "usd_min": 0.7, "usd_max": 0.7}}
+
+
+def test_envios_en_sesion_limpia_contra_larga(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    carpeta = carpeta_transcripts(REPO)
+    chico = {"input_tokens": 1000, "cache_read_input_tokens": 29_000, "output_tokens": 1000}  # 30 k de contexto
+    datos = tmp_path / "datos"
+    for sesion, uso in (("sesion03", chico), ("sesion04", USO)):
+        id_ = f"empresa-inventada-{sesion}-000000"
+        evaluar = _bash(f"python -m agente0 autonomia evaluar {id_}")
+        confirmar = _bash(f"python -m agente0 postulacion confirmar {id_}")
+        lineas = [_turno("m1", evaluar, uso=uso), _turno("m2", uso=uso), _turno("m3", confirmar, uso=uso)]
+        _escribir(carpeta / f"{sesion}.jsonl", lineas)
+        envio = datos / "postulaciones" / id_ / "instantanea" / "1" / "envio.json"
+        envio.parent.mkdir(parents=True)
+        envio.write_text(json.dumps({"portal": "Portal inventado", "respuestas": []}))
+    resultado = por_envios(REPO, datos)
+    limpia, larga = resultado["sesion_limpia"], resultado["base_sesion_larga"]
+    assert (limpia["n"], larga["n"]) == (1, 1)
+    assert larga["principal_usd_mediana"] == 2.1 and larga["turnos_mediana"] == 3
+    assert limpia["principal_usd_mediana"] < 0.1
+    assert resultado["ahorro_por_envio"] > 0.9
+    assert resultado["veredicto"] == "sin conclusión: 1 de 5 envíos limpios"
+    assert sorted(e["limpia"] for e in resultado["envios"]) == [False, True]
+    monkeypatch.delenv("AGENTE0_DATOS", raising=False)
+    assert main(["consumo", "envios"]) == 1  # sin datos no hay con qué cruzar
+    assert "error" in capsys.readouterr().err

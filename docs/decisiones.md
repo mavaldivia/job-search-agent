@@ -724,6 +724,13 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 - **Descartado**: que cada búsqueda anote su subagente o su costo (deja fuera el historial y depende de que el agente lo recuerde).
 - **Límites**: es una aproximación. Los «vistos» suman por término, con repetidos, así que comparar fuentes pide cuidado; las cifras acumulan primeras pasadas y corridas diarias. El gasto del CV en el principal no incluye lecturas previas al primer tramo ni el contexto que deja para después. La mayoría de los CV se escriben dentro del subagente de preparación y siguen contados ahí.
 
+## 2026-12-02 — Cómo se mide una sesión limpia contra una larga (B35)
+
+- **Elegido**: `consumo envios` toma los envíos confirmados y el gasto del agente principal desde que se empezó cada vacante. Una sesión es limpia si su primera postulación parte con 60 k de contexto o menos (tras `/clear`); todos sus envíos cuentan en ese grupo. Se compara la mediana por envío y por turno contra las sesiones largas. Rinde con 5 o más envíos limpios y un ahorro de 25 % o más en alguna de las dos; si no, no se propone `/clear` por operación.
+- **Descartado**: clasificar cada envío por su contexto al empezar (desde el segundo envío de una sesión limpia ya pasa de 60 k y el grupo limpio quedaría vacío) y medir el total de la sesión (mezcla lo que no es postular).
+- **Línea base** (12 envíos, 19 nov a 2 dic, todos en sesiones que partieron con más de 70 k): mediana de 1,68 USD y 35 turnos por envío, 0,043 USD por turno. El costo por turno sube ~0,009 por cada 100 k de contexto medio (ajuste ruidoso): el ahorro posible es acotado y los turnos por envío (de 5 a 53) pesan más.
+- **Límites**: los subagentes parten siempre limpios y no entran en la comparación (se ven en `subagentes_usd`). Con pocos envíos y tan dispersos el veredicto puede cambiar con cada corrida.
+
 ## Pendientes de decisión
 
 Ninguna: D1 a D18 están cerradas (2026-11-15). Queda abierto el mecanismo de intercambio de señales de D18, que se define al construirlo, y las confirmaciones del usuario 1 de la Fase 2 en `docs/tracking/todos.md`.

@@ -77,5 +77,6 @@ python -m agente0 medicion ventanas    # contactos por hora y tasa de contacto p
 python -m agente0 recordatorio pendientes   # casos vencidos al abrir el menú (experiencia, cv_base, configuracion, terminos); también ultima <caso>
 python -m agente0 consumo 5            # gasto (USD de lista) de las últimas sesiones de Claude Code sobre el repo, por etapa y subagente
 python -m agente0 consumo procesos     # costo unitario por tipo de proceso, por postulación (portal y tamaño de formulario), por resultado visto y aviso leído en cada fuente de búsqueda, y del CV escrito por el agente principal
+python -m agente0 consumo envios       # B35: gasto del agente principal por envío confirmado, en sesiones limpias (parten con 60 k o menos) contra largas
 python -m pytest                       # pruebas de integración
 ```
