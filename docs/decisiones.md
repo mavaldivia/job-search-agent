@@ -104,6 +104,12 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 - **Límites**: una corrida por brazo, una sola fuente. Requisitos en pantalla es una aproximación (fragmentos del texto de requisitos presentes en las respuestas de las herramientas).
 - **Pendiente de decidir**: (A, recomendada) antes de cambiar, comparar solo el puntaje: re-puntuar con Sonnet y con esfuerzo bajo las vacantes guardadas sobre el umbral y otras de control, sin tocar portales; (B) adoptar ya esfuerzo bajo en las fuentes web de riesgo bajo, fijando en la skill qué consultas se hacen en cada una.
 
+## 2026-12-04 — Skill `/postula_sin_buscar100`: 100 % por corrida sobre el ranking vigente
+
+- **Elegido**: a pedido del usuario 1, skill `postula_sin_buscar100`: igual que `/postular100` (aviso de D12, confirmación en cada corrida, 100 % solo mientras dura, vuelta al nivel previo) pero sin buscar vacantes ni regenerar el ranking. Postula al Top del último ranking (`carriles` lo lee guardado) y comprueba la vigencia de cada vacante al abrirla en su portal; si ya cerró, la descarta con motivo y no la reemplaza.
+- **Descartado**: regenerar el ranking con lo ya guardado (puede meter vacantes que el usuario no vio en el Top; ya descartado el 2026-11-27) y postular fuera del Top.
+- **Consecuencias**: `postular` §0.0 reconoce también esta skill al detectar una corrida interrumpida. Sin código nuevo.
+
 ## 2026-11-27 — Segunda corrida `/postular100`
 
 - **Resultado**: 5 envíos confirmados (2 con la sesión del usuario presente, 3 más tras desbloquear portales) y 1 sin verificar porque la sesión del portal expiró al enviar.
