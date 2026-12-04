@@ -23,7 +23,7 @@ Skill `actualizar_postulaciones_potenciales`, con un subagente por fuente (§7) 
 
 `python -m agente0 carriles` y skill `postular` §6: un subagente por vacante, de a uno por portal, hasta agotar las vacantes de hoy dentro de los cupos. El CV se adapta con `adaptar_cv` en automático.
 
-Lo que a 100 % sigue siendo del usuario (portales con tope, montos de renta, preguntas abiertas nuevas, login, CAPTCHA, 2FA, términos, RUT) no detiene el resto: queda `PREPARADA` o con su pestaña abierta y se le presenta todo junto.
+Lo que a 100 % sigue siendo del usuario (portales con tope, preguntas abiertas nuevas sin evidencia, login, CAPTCHA, 2FA, términos, RUT) no detiene el resto: queda `PREPARADA` o con su pestaña abierta y se le presenta todo junto. La renta, el reemplazo del CV del perfil en un portal y la carta (si el formulario trae el campo) van automáticos a 100 % y no se le preguntan, tampoco antes de lanzar los subagentes (decisión del 2026-12-04).
 
 ## 4. Volver al nivel previo
 

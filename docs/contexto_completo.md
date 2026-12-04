@@ -150,7 +150,7 @@ Se repite por cada empleo potencial, de mayor a menor prioridad ("de > a <" en e
 
 Recuperar el CV base y la descripción del empleo; identificar requisitos y términos relevantes; destacar la experiencia real más pertinente; ajustar orden, resumen, énfasis y redacción; generar una versión identificable; verificar que no haya afirmaciones sin respaldo y que el formato sea legible. Entrada: CV base y vacante. Salida: CV para esa vacante.
 
-**Carta de presentación (D8, 2026-11-15)**: no es parte del paso 0. Se genera solo si el formulario la exige o el usuario la pide para una vacante; si el campo es opcional, no se genera. Pasa por la compuerta de autonomía y las mismas reglas de veracidad que el CV. Reglas de forma y tono en `decisiones.md`.
+**Carta de presentación (D8, 2026-11-15)**: no es parte del paso 0. Se genera si el formulario trae el campo (obligatorio u opcional) o el usuario la pide para una vacante (ajuste del 2026-12-04; antes un campo opcional no la generaba); a 100 % sale sola. Pasa por la compuerta de autonomía y las mismas reglas de veracidad que el CV. Reglas de forma y tono en `decisiones.md`.
 
 ### 5.2. Compuerta de autonomía
 
@@ -357,7 +357,7 @@ Las 18 decisiones de la Fase 1 están cerradas (2026-11-15). Cada una se present
 - Priorización (D11, 2026-11-15): puntaje ponderado con los ejes "quiero" y "tengo" siempre visibles por separado, filtros excluyentes antes de puntuar y estabilidad por evidencia; el umbral de match de autonomía se define por eje. Implementada en B6: el puntaje se conserva mientras no cambie el texto de la publicación y un empate lo gana quien ya estaba en el Top.
 - Fuentes de empleos y periodicidad (D10, 2026-11-15): búsqueda web primero y navegador solo para portales que lo exigen y para verificar vigencia; lista por usuario y país; a demanda; vigencia en la fuente oficial.
 - Respuestas tipo (D9, 2026-11-15): una respuesta vigente por categoría con versiones sucesivas; categorías de hechos y narrativas; preguntas que exigen respuesta nueva; sin respuesta confirmada, cola de aprobación incluso al 100 %. Enmendada en B5: variantes por familia de cargo y guardado por el agente cuando el perfil respalda la respuesta.
-- Carta de presentación (D8, 2026-11-15): solo cuando el formulario la exige o el usuario la pide; no es parte del paso 0. Mismas reglas de veracidad y compuerta de autonomía que el CV.
+- Carta de presentación (D8, 2026-11-15): cuando el formulario trae el campo o el usuario la pide (ajuste del 2026-12-04); no es parte del paso 0. Mismas reglas de veracidad y compuerta de autonomía que el CV.
 - Formato de CV (D7, 2026-11-15): LaTeX como maestro con dos salidas a PDF (visual y ATS de una columna), variantes por vacante con render revisado, versiones en carpetas con fecha y auditoría de veracidad antes de cada envío. DOCX solo si un canal lo exige. Requiere instalar XeLaTeX (B3).
 - Onboarding (D6, 2026-11-15): modo general por preguntas (banco en `docs/onboarding.md`), modo con documentos para el usuario 1, solo entra al perfil lo confirmado, autonomía 0 % por defecto. La operación 1 pasa a "Actualizar perfil", con "Cuéntame" y "Pregúntame".
 - Estados y cierre (D5, 2026-11-15): pocos estados y el detalle en eventos tipados (catálogo en §4.3). `CONTACTADO_PRIMERA_ENTREVISTA` es el evento `PRIMER_CONTACTO_ENTREVISTA`; hoy es el único elegible para recompensa (D16 decide el resto). El silencio no se castiga ni cierra solo.

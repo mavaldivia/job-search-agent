@@ -613,6 +613,7 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 - **Por qué**: va con ir de menos a más. La mayoría de los portales no la piden y un ATS suele leer solo el CV y el formulario; menos trabajo de revisión (meta de 10 a 15 minutos por oferta) y menos afirmaciones que auditar.
 - **Consecuencias**: una postulación con carta exigida depende de la compuerta de autonomía, igual que el CV. Se pierde la oportunidad de diferenciarse con cartas opcionales.
 - **Condición para reabrir**: que con uso real las cartas opcionales mejoren la tasa de contacto, o que un portal o canal frecuente las exija.
+- **Ajuste (2026-12-04)**: la carta se escribe también cuando el campo es opcional, y a 100 % sin aprobación; ver la entrada de esa fecha.
 
 ## 2026-11-15 — D7: formato maestro de CV y variantes
 
@@ -752,6 +753,16 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 
 - **Elegido**: a pedido del usuario 1, cada CV adaptado lleva un ID numérico consecutivo (`python -m agente0 cv id <carpeta>`, guardado en `cv/<fecha>/cv_id`). El archivo que se sube a un portal se llama `cv_<nombre>_<apellido>_<id>.pdf`, sin el rol, y el ID queda en la instantánea (`envio.json`, `cv_id`) y en la columna `cv_id` de `postulaciones.csv`, para saber qué CV fue a cada vacante. Una adaptación nueva de la misma vacante toma otro ID. Los CV anteriores quedan sin ID.
 - **Descartado**: un contador global aparte (otro archivo que mantener) y un ID por postulación (no distingue dos versiones del CV de una misma vacante).
+
+## 2026-12-04 — A 100 %, la renta, el reemplazo del CV del portal y la carta salen solos
+
+- **Elegido** (usuario 1, en `/postula_sin_buscar100`): con nivel efectivo 100 % del portal, el agente no pide aprobación de (1) la renta: declara la `sugerida` de `mercado evaluar`, dentro del tope configurado; (2) el reemplazo del CV del perfil en un portal que guarda uno solo (Chiletrabajos, trabajaenbci.cl), ni antes de lanzar el subagente; (3) la carta: si el formulario trae el campo de carta o mensaje de presentación, obligatorio u opcional, precargado o vacío, la escribe sola, breve y solo con hechos documentados del perfil, y queda literal en la instantánea. Bajo 100 % siguen con aprobación como hasta ahora.
+- **Sigue siendo del usuario** a 100 %: login, CAPTCHA, 2FA, casillas de términos o privacidad, RUT, portales con tope de nivel y las preguntas abiertas o campos sin evidencia en el perfil (veracidad, regla 1).
+- **Cambia**: D8 (un campo de carta opcional ya no se deja vacío) y «la renta pasa por la aprobación en todo nivel» (B17) en la skill `postular`.
+- **Por qué**: el 2026-12-04, en la primera tanda de `/postula_sin_buscar100`, las 5 preparaciones se detuvieron por estas aprobaciones antes de adaptar el CV (0 envíos; la parada por el reemplazo del CV costó un subagente de ~108 k tokens sin avance) y una postulación salió sin carta aunque el formulario traía el campo. El 100 % es delegación (regla 2).
+- **Descartado**: mantener la aprobación de renta en todo nivel (el tope configurado y `mercado evaluar` ya la acotan) y pedir la autorización de reemplazo de CV por portal antes de lanzar.
+- **Consecuencias**: la renta declarada queda en la instantánea (`renta_declarada`) y en el reporte, y la carta en la instantánea. Una cifra declarada así no se guarda como respuesta aprobada por el usuario.
+- **Condición para reabrir**: que declarar la renta sola produzca un rechazo por expectativa o una oferta bajo lo esperado, o que el usuario lo pida.
 
 ## Pendientes de decisión
 

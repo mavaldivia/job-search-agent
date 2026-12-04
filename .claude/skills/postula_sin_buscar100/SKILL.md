@@ -23,7 +23,7 @@ Skill `postular` §6 y `carriles.md`, sobre el plan de `carriles` del paso 1: un
 - El ranking puede tener días: la vigencia se comprueba al abrir cada vacante en su portal. Si ya cerró, `oportunidad estado` a `DESCARTADO` con el motivo y se sigue con la siguiente; no se busca un reemplazo.
 - Las `en_espera` y `sin_carril` no se postulan; se informan en el cierre.
 
-Lo que a 100 % sigue siendo del usuario (portales con tope, montos de renta, preguntas abiertas nuevas, login, CAPTCHA, 2FA, términos, RUT) no detiene el resto: queda `PREPARADA` o con su pestaña abierta y se le presenta todo junto.
+Lo que a 100 % sigue siendo del usuario (portales con tope, preguntas abiertas nuevas sin evidencia, login, CAPTCHA, 2FA, términos, RUT) no detiene el resto: queda `PREPARADA` o con su pestaña abierta y se le presenta todo junto. La renta, el reemplazo del CV del perfil en un portal y la carta (si el formulario trae el campo) van automáticos a 100 % y no se le preguntan, tampoco antes de lanzar los subagentes (decisión del 2026-12-04).
 
 ## 3. Volver al nivel previo
 

@@ -44,7 +44,7 @@ Navegador (D4): la extensión de Chrome sobre el Chrome real y la sesión del us
    4. Investigar mejoras del CV para ATS y actualizar el CV base `(*)`.
    5. Actualizar configuración `(*)`, incluida la autonomía.
    6. Editar respuestas tipo `(**)`.
-3. **Subflujo de postulación**, para cada empleo potencial de mayor a menor prioridad: 0) adaptar el CV base (la carta solo si el formulario la exige o el usuario la pide, D8); compuerta de autonomía; 1) postular por navegación web con respuestas tipo; 2) estado "postulado"; 3) guardar el detalle.
+3. **Subflujo de postulación**, para cada empleo potencial de mayor a menor prioridad: 0) adaptar el CV base (la carta si el formulario trae el campo o el usuario la pide, D8 ajustada el 2026-12-04; a 100 % sale sola); compuerta de autonomía; 1) postular por navegación web con respuestas tipo; 2) estado "postulado"; 3) guardar el detalle.
 
 `(*)`: preguntar cada `X` días si se quiere actualizar (preguntar, nunca modificar solo). `(**)`: usar las respuestas tipo.
 
