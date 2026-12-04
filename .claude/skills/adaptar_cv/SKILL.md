@@ -19,6 +19,7 @@ Todo en los datos del usuario, junto a la vacante: `$AGENTE0_DATOS/oportunidades
 | `cv_ats.png` (`-1`, `-2`) | Render de cada página, para revisión visual |
 | `auditoria.md` | Cada afirmación nueva o cambiada contra `perfil.md` |
 | `resumen.md` | Cambios respecto del base, requisitos cubiertos, brechas y aprobación |
+| `cv_id` | ID numérico de este CV (`python -m agente0 cv id <carpeta>`, lo asigna el código); va a la planilla de postulaciones y al nombre del archivo que se sube |
 
 Una adaptación nueva de la misma vacante va en otra carpeta (`<fecha>-2`), nunca encima de la anterior. El `cv_ats.pdf` aprobado es el que la postulación copiará como instantánea (regla 5); aquí no se envía nada.
 
@@ -88,7 +89,7 @@ Ver qué pide la compuerta para el CV con `python -m agente0 autonomia matriz <a
 - **CV: tú apruebas** (0 y 25 %): mostrar el resumen y el render de la primera página (la leída primero) y esperar la aprobación. Con ella, anotar al final de `resumen.md` la fecha, el nivel vigente y quién aprobó (regla 5).
 - **CV: automático** (50 % o más): dejar el resumen igual y seguir sin esperar. Anotar al final de `resumen.md` la fecha, el nivel y «automático: auditoría de veracidad aprobada». Si la auditoría no quedó aprobada, no hay continuación automática: pedir la decisión al usuario. El usuario ve este CV en la vista previa antes del envío (`postular`).
 
-Un cambio pedido por el usuario crea otra carpeta con fecha, no edita la aprobada.
+Con el CV aprobado (o el «automático» anotado), asignar su ID: `python -m agente0 cv id <carpeta del CV>`, y anotarlo en `resumen.md`. Un cambio pedido por el usuario crea otra carpeta con fecha, no edita la aprobada, y toma otro ID.
 
 No avanzar a la postulación: el subflujo continúa en la skill `postular`, que calcula la compuerta de cada postulación con el tope del portal.
 

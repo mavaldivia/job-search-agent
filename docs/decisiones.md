@@ -726,7 +726,7 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 
 ## 2026-12-02 — Cómo se mide una sesión limpia contra una larga (B35)
 
-- **Elegido**: `consumo envios` toma los envíos confirmados y el gasto del agente principal desde que se empezó cada vacante. Una sesión es limpia si su primera postulación parte con 60 k de contexto o menos (tras `/clear`); todos sus envíos cuentan en ese grupo. Se compara la mediana por envío y por turno contra las sesiones largas. Rinde con 5 o más envíos limpios y un ahorro de 25 % o más en alguna de las dos; si no, no se propone `/clear` por operación.
+- **Elegido**: `consumo envios` toma los envíos confirmados y el gasto del agente principal desde que se empezó cada vacante. Una sesión es limpia si su primera postulación parte con 80 k de contexto o menos (tras `/clear`; corregido el 2026-12-03 desde 60 k: el contexto mínimo medido tras `/clear` es 73 a 76 k, por lo que con 60 k ningún envío podía calificar); todos sus envíos cuentan en ese grupo. Se compara la mediana por envío y por turno contra las sesiones largas. Rinde con 5 o más envíos limpios y un ahorro de 25 % o más en alguna de las dos; si no, no se propone `/clear` por operación.
 - **Descartado**: clasificar cada envío por su contexto al empezar (desde el segundo envío de una sesión limpia ya pasa de 60 k y el grupo limpio quedaría vacío) y medir el total de la sesión (mezcla lo que no es postular).
 - **Línea base** (12 envíos, 19 nov a 2 dic, todos en sesiones que partieron con más de 70 k): mediana de 1,68 USD y 35 turnos por envío, 0,043 USD por turno. El costo por turno sube ~0,009 por cada 100 k de contexto medio (ajuste ruidoso): el ahorro posible es acotado y los turnos por envío (de 5 a 53) pesan más.
 - **Límites**: los subagentes parten siempre limpios y no entran en la comparación (se ven en `subagentes_usd`). Con pocos envíos y tan dispersos el veredicto puede cambiar con cada corrida.
@@ -741,6 +741,11 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 
 - **Elegido**: `fuentes.json` suma el campo `siempre` (falso por defecto). Una fuente marcada `siempre: true` se busca en cada corrida, sin la espera de 3 días de la decisión del 2026-11-30 (skill `actualizar_postulaciones_potenciales` §1; `busqueda resumen` lo trae). Cada pasada cierra su consulta con `cubre_desde` y la siguiente parte desde esa fecha de corte (`busqueda pendiente`), que ya existía. El usuario 1 la activó en tres portales de empleo de empresas de su interés, que además se separaron de «Portales corporativos» como fuentes propias (B20).
 - **Descartado**: listar esos portales por nombre en la skill (es dato del usuario y el repo es público) y un campo de frecuencia en días por fuente (nadie lo pidió).
+
+## 2026-12-03 — ID numérico por CV adaptado, en vez del rol en el nombre del archivo
+
+- **Elegido**: a pedido del usuario 1, cada CV adaptado lleva un ID numérico consecutivo (`python -m agente0 cv id <carpeta>`, guardado en `cv/<fecha>/cv_id`). El archivo que se sube a un portal se llama `cv_<nombre>_<apellido>_<id>.pdf`, sin el rol, y el ID queda en la instantánea (`envio.json`, `cv_id`) y en la columna `cv_id` de `postulaciones.csv`, para saber qué CV fue a cada vacante. Una adaptación nueva de la misma vacante toma otro ID. Los CV anteriores quedan sin ID.
+- **Descartado**: un contador global aparte (otro archivo que mantener) y un ID por postulación (no distingue dos versiones del CV de una misma vacante).
 
 ## Pendientes de decisión
 

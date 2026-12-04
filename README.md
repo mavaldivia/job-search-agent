@@ -54,6 +54,7 @@ python -m agente0 revision ultima      # fecha de la última revisión del perfi
 python -m agente0 recordatorio pendientes   # casos con la ventana vencida; también preguntado | operacion <caso>
 python -m agente0 cv calibrar cv.tex 2        # fija los límites por bloque de un CV (2 páginas)
 python -m agente0 cv verificar cv.tex limites.json   # revisa tamaño, páginas, fuentes y extracción de texto
+python -m agente0 cv id <carpeta del CV>     # asigna o lee el ID numérico de un CV adaptado (va a la planilla y al nombre del archivo)
 python -m agente0 postulacion crear < vacante.json   # registra una postulación; luego ver | intentar | confirmar | fallido | evento | recompensar | finalizar <id>
 python -m agente0 planilla sync        # agrega a `postulaciones.csv` las postulaciones confirmadas que falten, con el status «Postulado sin validar» (columnas `status` y `accionables` tras `empresa`); las filas existentes no se tocan; también accionables <id> (texto por stdin: lo que viene, con su enlace)
 python -m agente0 privacidad           # busca datos del usuario (RUT, correos, fechas, montos, nombre) en lo versionado y sale con error si los hay; un hook la corre antes de git commit y git push
@@ -77,6 +78,6 @@ python -m agente0 medicion ventanas    # contactos por hora y tasa de contacto p
 python -m agente0 recordatorio pendientes   # casos vencidos al abrir el menú (experiencia, cv_base, configuracion, terminos); también ultima <caso>
 python -m agente0 consumo 5            # gasto (USD de lista) de las últimas sesiones de Claude Code sobre el repo, por etapa y subagente
 python -m agente0 consumo procesos     # costo unitario por tipo de proceso, por postulación (portal y tamaño de formulario), por resultado visto y aviso leído en cada fuente de búsqueda, y del CV escrito por el agente principal
-python -m agente0 consumo envios       # B35: gasto del agente principal por envío confirmado, en sesiones limpias (parten con 60 k o menos) contra largas
+python -m agente0 consumo envios       # B35: gasto del agente principal por envío confirmado, en sesiones limpias (parten con 80 k o menos) contra largas
 python -m pytest                       # pruebas de integración
 ```

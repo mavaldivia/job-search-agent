@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from agente0 import cv_ids
 from agente0.esquemas import NIVELES_AUTONOMIA
 from agente0.ids import id_postulacion
 
@@ -81,6 +82,8 @@ class Envio(BaseModel):
     autonomia: int
     aprobacion: str = Field(min_length=1)
     cv: Path
+    # ID numérico del CV adaptado (`cv_ids`): une el CV enviado con su fila de `postulaciones.csv`.
+    cv_id: int | None = Field(default=None, gt=0)
     respuestas: list[RespuestaEnviada] = Field(default_factory=list)
     # Registro de la compuerta (B11). Opcionales: las instantáneas anteriores a B11 no los traen.
     portal: str | None = None
@@ -252,7 +255,11 @@ def intentar_envio(raiz: Path, id_: str, envio: Envio) -> Postulacion:
     copia = destino / f"cv{envio.cv.suffix}"
     shutil.copyfile(envio.cv, copia)
     (destino / "envio.json").write_text(
-        envio.model_copy(update={"cv": Path(copia.name)}).model_dump_json(indent=2) + "\n", encoding="utf-8"
+        envio.model_copy(update={"cv": Path(copia.name), "cv_id": cv_ids.leer(envio.cv.parent)}).model_dump_json(
+            indent=2
+        )
+        + "\n",
+        encoding="utf-8",
     )
     _congelar(destino)
     return _mover(raiz, id_, "ENVIO_INTENTADO", "CAMBIO_ESTADO", f"intento {intento}", intentos=intento)

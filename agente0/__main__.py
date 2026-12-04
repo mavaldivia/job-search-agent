@@ -10,6 +10,7 @@ from agente0 import (
     chiletrabajos,
     configuracion,
     consumo,
+    cv_ids,
     fuentes,
     getonboard,
     himalayas,
@@ -43,7 +44,7 @@ PORTALES = {
 USO = (
     "uso: python -m agente0 init | configuracion ver | revision ultima | revision registrar (JSON por stdin)"
     " | recordatorio pendientes | recordatorio preguntado|operacion|ultima <experiencia|cv_base|configuracion|terminos>"
-    " | cv calibrar <archivo.tex> <paginas> | cv verificar <archivo.tex> <limites.json>"
+    " | cv calibrar <archivo.tex> <paginas> | cv verificar <archivo.tex> <limites.json> | cv id <carpeta del CV adaptado> (ID numérico)"
     " | postulacion crear | postulacion ver|intentar|confirmar|fallido|evento|recompensar|finalizar <id> (JSON por stdin salvo ver y recompensar)"
     " | planilla sync (agrega a postulaciones.csv las postulaciones confirmadas que falten)"
     " | planilla accionables <id> (texto por stdin; vacío la limpia)"
@@ -120,6 +121,9 @@ def main(argv: list[str]) -> int:
         return _ranking_o_fuentes(argv[0], argv[1])
     if len(argv) == 4 and argv[:2] == ["cv", "calibrar"] and argv[3].isdigit():
         print(calibrar(Path(argv[2]).read_text(encoding="utf-8"), int(argv[3])).model_dump_json(indent=2))
+        return 0
+    if len(argv) == 3 and argv[:2] == ["cv", "id"]:
+        print(cv_ids.asignar(datos_dir(), Path(argv[2])))
         return 0
     if len(argv) == 4 and argv[:2] == ["cv", "verificar"]:
         problemas = verificar(Path(argv[2]), cargar_limites(Path(argv[3])))

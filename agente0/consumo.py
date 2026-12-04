@@ -36,7 +36,7 @@ MARCA_CV = re.compile(r'cv_ats\.tex|base_ats|agente0 cv verificar|"adaptar_cv"|/
 VERIFICACION_CV = re.compile(r"^Bash .*agente0 cv verificar", re.S)
 TURNOS_DE_HUECO = 3
 # B35: una sesión es limpia si su primera postulación parte con este contexto o menos (tras `/clear`).
-CONTEXTO_LIMPIO = 60_000
+CONTEXTO_LIMPIO = 80_000
 ENVIOS_LIMPIOS_MINIMOS = 5
 AHORRO_MINIMO = 0.25
 

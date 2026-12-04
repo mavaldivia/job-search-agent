@@ -29,6 +29,7 @@ COLUMNAS = (
     "fit_total",
     "brecha_principal",
     "autonomia",
+    "cv_id",
     "url",
     "notas",
 )
@@ -58,6 +59,7 @@ def _fila(
         "renta_clp_liquida": envio.renta_clp_liquida or "",
         "renta_declarada": envio.renta_declarada or "",
         "autonomia": (envio.nivel_efectivo if envio.nivel_efectivo is not None else envio.autonomia),
+        "cv_id": envio.cv_id or "",
         "url": postulacion.url,
         "status": STATUS_POR_DEFECTO,
         "accionables": "",
