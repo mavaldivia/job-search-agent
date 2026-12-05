@@ -25,3 +25,7 @@ Lo lee el agente principal cuando va a postular a más de una vacante del Top. E
 - **Planilla**: cada `postulacion confirmar` agrega su fila a `postulaciones.csv`; con subagentes a la vez puede perderse una fila por carrera, así que corres `python -m agente0 planilla sync` una vez al juntar los reportes y confirmas que cada `POSTULADO` del lote esté en el archivo. Nadie edita el `status` salvo el usuario.
 - **Archivos compartidos**: guardas tú los textos nuevos (`respuestas guardar`), la renta propuesta, la tabla de mercado y los factores de renta que vengan en los reportes, y anotas en `portales/<portal>.md` las lecciones nuevas de cada portal (sin datos del usuario: el repo es público). `ranking generar`, `fuentes` y la configuración también son solo tuyos.
 - **Cola de aprobación**: muestras al usuario la cola por portal, cada ítem con su resumen y `motivos`, y con el OK de cada envío lo completas tú en la pestaña dejada, o repites §2 a §4 de `SKILL.md` si la pestaña ya no existe. Portales sin vista previa o que envían el CV del perfil: ver su archivo en `portales/` (por ejemplo `laborum_trabajando.md`).
+
+## Comandos con JSON por stdin
+
+`conda run -n revenAI python -m agente0 ...` descarta el stdin y los comandos que reciben JSON (`configuracion editar`, `oportunidad estado`, `postulacion ...`) fallan con «Expecting value». Correrlos con el `python` del entorno `revenAI` directamente, también en los prompts de los subagentes.
