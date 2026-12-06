@@ -2,6 +2,20 @@
 
 Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo descartado sin un motivo nuevo.
 
+## 2026-12-05 — B33: Haiku y Sonnet al investigar términos de búsqueda (mitad de términos)
+
+- **Diseño**: misma familia de cargos (la A de las familias de CV), mismo país y nivel, mismo prompt y solo `WebSearch` y `WebFetch`, sin datos del usuario. Después, un subagente por informe (mismo modelo en ambos) abrió los enlaces citados y comprobó título, fecha y estado. Criterio fijado el 2026-12-01: los avisos citados existen y usan el término, Haiku no pierde términos que Sonnet encuentre y cuesta menos.
+
+| Brazo | USD | Duración | Búsquedas / páginas | Avisos de la ventana abiertos | Enlaces verificados |
+|---|---|---|---|---|---|
+| Haiku | ~0,01 | 88 s | 11 / 14 | 2 | 6 de 6 (título, fecha y estado coinciden) |
+| Sonnet | 0,69 | 529 s | 12 / 37 | 4, más 15 títulos de LinkedIn sin abrir (el portal respondió 429, los rotuló aparte) | 6 de 6; los 3 de LinkedIn que se intentó verificar dieron 429 |
+
+- **Veredicto**: ninguno inventó avisos ni fechas, y los dos separaron lo no abierto. **Haiku no pasa «no pierde términos»**: no recorrió los listados de LinkedIn ni las categorías de Get on Board, trajo 2 avisos de la ventana contra 4 verificados y 15 de LinkedIn de Sonnet, y declaró sin hallar varios títulos que Sonnet sí encontró. Sonnet tampoco es exhaustivo: no trajo los 2 avisos de ventana de Haiku. El costo de Haiku es ~1 % del de Sonnet.
+- **Límites**: una corrida por brazo y una sola familia; muestra de ventana muy chica (2 y 4 avisos); el gasto de Haiku es lo que queda de restar los otros tres subagentes al total de la sesión (se redondea a 0,01); LinkedIn no deja abrir avisos sueltos, así que sus títulos quedan sin comprobar.
+- **Sin aplicar**: nada cambia de modelo. La mitad de sueldos de B33 sigue pendiente (se corre cuando venza un rango, el primero el 2026-12-20).
+- **Elegido** (usuario 1, 2026-12-05): (A) los términos siguen con Sonnet, sin más pruebas con Haiku. **Descartado**: (B) repetir con Haiku con fuentes y recorridos fijos en el prompt (listados de LinkedIn por cargo y categorías de Get on Board); se reabre solo si el costo de renovar términos pasa a importar.
+
 ## 2026-12-01 — Frecuencia de búsqueda: no se escalona por rendimiento (B34)
 
 - **Elegido** (usuario 1): se mantiene la frecuencia del 2026-11-30: por código en cada corrida; navegador y web, cada 3 días.
