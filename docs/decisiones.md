@@ -778,6 +778,13 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 - **Consecuencias**: la renta declarada queda en la instantánea (`renta_declarada`) y en el reporte, y la carta en la instantánea. Una cifra declarada así no se guarda como respuesta aprobada por el usuario.
 - **Condición para reabrir**: que declarar la renta sola produzca un rechazo por expectativa o una oferta bajo lo esperado, o que el usuario lo pida.
 
+## 2026-12-06 — B35 cerrado: no se propone `/clear` por operación
+
+- **Medido** (`consumo envios`, 20 envíos: 15 en sesión larga y 5 limpios en 4 sesiones, uno de ellos segundo envío de una sesión limpia): mediana por envío 0,90 USD en larga y 1,48 en limpia (+64 %); por turno 0,041 y 0,038 (7 % menos); turnos por envío 22 y 40. Sin el segundo envío de la misma sesión la mediana limpia sube a 1,68 USD y el veredicto es el mismo.
+- **Elegido**: se cumple lo fijado el 2026-12-02: no rinde (el ahorro exigido era 25 % o más por envío o por turno), así que se descarta proponer `/clear` al terminar cada operación del menú. `CLAUDE.md` deja solo la propuesta de `/clear` al volver de una pausa de más de una hora, que no se midió.
+- **Por qué**: lo que domina el costo es el número de turnos por envío, no el contexto; las sesiones limpias gastan más turnos (arman todo desde cero) y el ahorro por turno no alcanza.
+- **Condición para reabrir**: que el costo por turno pese más (por ejemplo, modelos o precios nuevos) o que baje la dispersión de turnos por envío.
+
 ## 2026-12-05 — LinkedIn se busca en cada corrida y con topes que cubren todos los términos
 
 - **Contexto**: LinkedIn es la fuente principal de empleos del usuario 1 y quiere tenerla siempre al día, sin perder avisos que puedan importar. Con el riesgo `alto` heredado de U5 recorría 3 páginas y 10 lecturas por día (6 y 20 en su configuración) y solo cada 3 días: con 40 términos eso dejaba 38 sin primera página y mucho rezago (B23).
