@@ -21,12 +21,14 @@ def aviso(slug: str, hace: str, cargo: str = "Jefe de Datos", empresa: str = "Ac
 
 def _tarjeta(a: dict) -> str:
     antiguedad = f"<div><svg><path/></svg> <span>{a['hace']}</span></div>" if a["hace"] else ""
+    # Un proceso confidencial no trae línea de empresa.
+    empresa = f'<p class="item-title text-secondary-dark truncate">{a["empresa"]}</p>' if a["empresa"] else ""
     return f"""<div class="card job-offer-card relative" >
 <a href="/job_offers/{a["slug"]}">
 <h2 class="card-title job-offer-card__title min-w-0">
   {a["cargo"].replace(" ", "   ")}
 </h2>
-<p class="item-title text-secondary-dark truncate">{a["empresa"]}</p>
+{empresa}
 <span class="break-words min-w-0">Providencia, Santiago, Chile</span>
 <span class="tag-navy"><svg><path/></svg> Jornada Completa</span>
 {antiguedad}
@@ -174,6 +176,17 @@ def test_la_jornada_en_lista_se_lee_y_una_ficha_rota_no_bota_la_tanda_ni_se_pier
     takealuk.registrar(raiz, traer=Portal(avisos(), fichas), hoy=HOY)
     despues = takealuk.listar(raiz, Portal(avisos()), HOY)
     assert "1 por revisar" in despues and "Beta" in despues
+
+
+def test_un_proceso_confidencial_sin_empresa_se_lista_y_no_corta_el_recorrido(raiz):
+    confidencial = aviso("logistica-conf", "Hace 2 días", "Encargado de Logística", "", publicada=2)
+    fichas = {"logistica-conf": ficha(confidencial).replace('"name": ""', '"name": "Empresa confidencial"')}
+
+    listado = takealuk.listar(raiz, Portal([confidencial, *avisos()]), HOY)
+
+    assert "Cortado" not in listado and "Empresa no indicada" in listado
+    texto = takealuk.leer(raiz, [numero(listado, "Empresa no indicada")], Portal([confidencial], fichas), HOY)
+    assert "Empresa confidencial" in texto
 
 
 def test_un_corte_cubre_solo_hasta_donde_llego(raiz):

@@ -53,7 +53,8 @@ def _tarjetas(pagina: str, anterior: date, hoy: date) -> list[Aviso]:
         slug = re.search(r'href="/job_offers/([^"/?#]+)"', cuerpo)
         cargo = re.search(r'<h2 class="card-title job-offer-card__title[^"]*"[^>]*>(.*?)</h2>', cuerpo, re.S)
         empresa = re.search(r'<p class="item-title[^"]*"[^>]*>(.*?)</p>', cuerpo, re.S)
-        if not (slug and cargo and empresa):
+        # Un proceso confidencial no trae línea de empresa.
+        if not (slug and cargo):
             raise DescubrimientoError("un resultado no tiene la forma esperada: revisar si el portal cambió.")
         lugar = re.search(r'<span class="break-words[^"]*">(.*?)</span>', cuerpo, re.S)
         hace = re.search(r"<span>\s*(Hace [^<]+?)\s*</span>", cuerpo)
@@ -61,7 +62,7 @@ def _tarjetas(pagina: str, anterior: date, hoy: date) -> list[Aviso]:
         avisos.append(
             Aviso(
                 clave=slug[1],
-                empresa=_corto(empresa[1]) or "Empresa no indicada",
+                empresa=(_corto(empresa[1]) if empresa else "") or "Empresa no indicada",
                 cargo=_corto(cargo[1]),
                 url=f"{SITIO}/job_offers/{slug[1]}",
                 publicada=anterior,
