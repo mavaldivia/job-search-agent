@@ -2,6 +2,14 @@
 
 Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo descartado sin un motivo nuevo.
 
+## 2026-12-06 — B36: prueba de compactación anticipada a 200 k
+
+- **Contexto**: la condición de B36 se cumple: de las últimas 15 sesiones, 5 pasaron de 200 k de contexto (209 a 308 k). Ahorro bruto máximo estimado ~9 % (2026-11-25); riesgo de perder detalle a mitad de una postulación.
+- **Elegido** (usuario 1, 2026-12-06): probar `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000`. Criterio fijado antes de correr: se mantiene solo si el costo por turno del agente principal baja al menos 5 % contra sesiones similares sin la variable (`consumo [N]`) y no hace falta releer archivos ni repetir pasos tras compactar; si no, se quita y se cierra B36.
+- **Dónde**: bloque `env` de `.claude/settings.local.json` (no versionado), no en `settings.json`: es un experimento de un usuario y el repo es público y multiusuario. Rige desde la siguiente sesión.
+- **Límite**: la variable vale para toda sesión del proyecto mientras esté; en la primera prueba no debe haber un envío real con ella activa (quitar la línea antes de `/postular`, `/postular100` o `/postula_sin_buscar100`).
+- **Condición para reabrir**: si la prueba no cumple el criterio, no se vuelve a proponer salvo que el contexto inicial o el largo de las sesiones cambie de forma material.
+
 ## 2026-12-05 — B33: Haiku y Sonnet al investigar términos de búsqueda (mitad de términos)
 
 - **Diseño**: misma familia de cargos (la A de las familias de CV), mismo país y nivel, mismo prompt y solo `WebSearch` y `WebFetch`, sin datos del usuario. Después, un subagente por informe (mismo modelo en ambos) abrió los enlaces citados y comprobó título, fecha y estado. Criterio fijado el 2026-12-01: los avisos citados existen y usan el término, Haiku no pierde términos que Sonnet encuentre y cuesta menos.
