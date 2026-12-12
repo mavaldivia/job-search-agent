@@ -13,7 +13,7 @@ from agente0.datos import ARCHIVO_CONFIGURACION, ENV_VAR, REPO, crear_estructura
 from agente0.esquemas import Configuracion
 from agente0.oportunidades import evaluar as evaluar_vacante
 from agente0.oportunidades import observar_renta, registrar
-from agente0.postulaciones import Envio, cargar, crear, intentar_envio
+from agente0.postulaciones import Envio, Evidencia, cargar, confirmar_envio, crear, finalizar, intentar_envio
 from tests.test_oportunidades import criterios, filtros
 
 PORTAL_BAJO, PORTAL_ALTO = "Portal Bajo", "Portal Alto"
@@ -134,7 +134,7 @@ def test_al_100_las_condiciones_de_preferencia_no_rigen_pero_las_vigentes_si(rai
 
     assert decision.acciones["envio"] == "automatico"
     assert {c.resultado for c in decision.condiciones if c.tipo == "preferencia"} == {"no_aplica"}
-    assert len([c for c in decision.condiciones if c.tipo == "vigente"]) == 5
+    assert len([c for c in decision.condiciones if c.tipo == "vigente"]) == 6
 
 
 def test_una_condicion_desactivada_no_bloquea_el_auto_envio(raiz):
@@ -240,6 +240,50 @@ def test_un_proceso_activo_en_la_misma_empresa_manda_el_envio_a_la_cola(raiz, tm
     assert estado(decision, "sin_proceso_activo") == "no_cumple"
     assert otra in next(c.detalle for c in decision.condiciones if c.nombre == "sin_proceso_activo")
     assert decision.acciones["envio"] == "aprobar"
+
+
+@pytest.mark.parametrize("nivel", [0, 75, 100])
+def test_la_tercera_postulacion_activa_en_una_empresa_se_bloquea_en_todo_nivel(raiz, nivel):
+    configurar(raiz, nivel)
+    for n in (1, 2):
+        vacante(raiz, n, empresa="Acme")
+        crear(raiz, "Acme", f"Cargo {n}", f"https://empleos.example.com/vacante/{n}")
+    tercera = vacante(raiz, 3, empresa="Acme")
+
+    decision = evaluar(raiz, tercera, PORTAL_BAJO, JUICIOS)
+
+    assert estado(decision, "tope_por_empresa") == "no_cumple"
+    assert decision.bloqueos[0].startswith("tope_por_empresa")
+
+
+def test_una_postulacion_finalizada_no_cuenta_para_el_tope_por_empresa(raiz, tmp_path):
+    configurar(raiz, 100)
+    activas = []
+    for n in (1, 2):
+        vacante(raiz, n, empresa="Acme")
+        activas.append(crear(raiz, "Acme", f"Cargo {n}", f"https://empleos.example.com/vacante/{n}"))
+    segunda = vacante(raiz, 3, empresa="Acme")
+    assert estado(evaluar(raiz, segunda, PORTAL_BAJO, JUICIOS), "tope_por_empresa") == "no_cumple"
+
+    enviar(raiz, tmp_path, activas[0].id, PORTAL_BAJO)
+    confirmar_envio(raiz, activas[0].id, Evidencia(tipo="confirmacion_visible", detalle="Postulación enviada"))
+    finalizar(raiz, activas[0].id, "retirada")
+
+    assert estado(evaluar(raiz, segunda, PORTAL_BAJO, JUICIOS), "tope_por_empresa") == "cumple"
+
+
+def test_el_usuario_levanta_el_tope_por_empresa_con_sus_palabras(raiz):
+    configurar(raiz, 100)
+    for n in (1, 2):
+        vacante(raiz, n, empresa="Acme")
+        crear(raiz, "Acme", f"Cargo {n}", f"https://empleos.example.com/vacante/{n}")
+    tercera = vacante(raiz, 3, empresa="Acme")
+    juicios = JUICIOS.model_copy(update={"tope_empresa_levantado": "postula igual a la tercera"})
+
+    decision = evaluar(raiz, tercera, PORTAL_BAJO, juicios)
+
+    assert estado(decision, "tope_por_empresa") == "cumple"
+    assert decision.bloqueos == []
 
 
 @pytest.mark.parametrize("nivel", [0, 50, 100])
@@ -410,7 +454,7 @@ def test_al_0_con_aprobacion_el_registro_trae_nivel_acciones_y_condiciones(raiz,
     assert (registro["autonomia"], registro["nivel_efectivo"], registro["portal"]) == (0, 0, PORTAL_BAJO)
     assert registro["aprobacion"] == "usuario aprobó CV y textos"
     assert set(registro["acciones"].values()) == {"aprobar"}
-    assert len(registro["condiciones"]) == 10
+    assert len(registro["condiciones"]) == 11
     assert cargar(raiz, id_).estado == "ENVIO_INTENTADO"
 
 

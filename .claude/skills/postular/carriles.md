@@ -13,11 +13,11 @@ Lo lee el agente principal cuando va a postular a más de una vacante del Top. E
 
 ## Antes de lanzar
 
-- **Procesos en curso**: buscar en `perfil/perfil.md` (C12) las empresas del lote; la compuerta no carga ese historial. Si hay un proceso o una restricción, preguntar al usuario antes de crear la pestaña de esa empresa.
+- **Procesos en curso**: buscar en `perfil/perfil.md` (C12) las empresas del lote; la compuerta no carga ese historial. Regla 11 de `CLAUDE.md`: si la empresa ya tiene dos postulaciones activas (cualquier estado menos `FINALIZADA`, en `postulaciones/` o en `perfil.md`), la vacante no se prepara ni se postula, a ningún nivel de autonomía: queda `POTENCIAL` y se informa. Solo si el usuario la levanta de forma expresa se sigue. Una restricción distinta (por ejemplo, una empresa que el usuario pidió evitar) sí se pregunta antes de crear la pestaña.
 - **Sesión**: abres y validas la sesión de cada portal una sola vez y lanzas solo los portales con sesión; a los demás les informas al usuario qué debe abrir. Así no se gasta un subagente en un portal al que no se puede entrar.
 - **Pestañas**: creas tú la pestaña de cada vacante justo antes de lanzar su subagente y se la entregas por `tabId`: con `tabs_context_mcp createIfEmpty` los subagentes se disputan la pestaña en blanco. Una pestaña que quedó en la vista previa esperando aprobación sigue abierta; la siguiente vacante del portal usa una nueva.
 - **Sin carril**: las vacantes de `sin_carril` (por ejemplo un portal corporativo sin fuente activa) se informan al usuario y no se postulan.
-- **Varias vacantes de una misma empresa**: `autonomia evaluar` cuenta las `PREPARADA` como proceso activo, así que solo la primera de la empresa pasa la condición `sin_proceso_activo`. Avisa al usuario cuando el lote tenga más de una vacante de la misma empresa.
+- **Varias vacantes de una misma empresa**: `autonomia evaluar` cuenta las `PREPARADA` como proceso activo, así que solo la primera de la empresa pasa la condición `sin_proceso_activo`. La condición fija `tope_por_empresa` bloquea la tercera activa en cualquier nivel, pero se mide al evaluar, no al repartir el lote: al armarlo cuentas tú las activas de cada empresa (entran por prioridad hasta completar dos, contando las que ya tenía) y las demás quedan `POTENCIAL`; avisa al usuario cuáles quedaron esperando. Si el usuario levanta el tope, pásalo en `juicios.tope_empresa_levantado` con sus palabras.
 
 ## Al recibir los reportes
 

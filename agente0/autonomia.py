@@ -23,6 +23,9 @@ MATRIZ: dict[int, dict[Accion, Modo]] = {
     100: {"cv": "automatico", "respuestas": "automatico", "formulario": "automatico", "envio": "automatico"},
 }
 
+# Regla 11 de CLAUDE.md: tope de postulaciones activas por empresa, en todo nivel de autonomía.
+TOPE_ACTIVAS_POR_EMPRESA = 2
+
 
 class AutonomiaError(ValueError):
     pass
@@ -51,6 +54,8 @@ class Juicios(BaseModel):
     ubicacion: JuicioValor | None = None
     respuestas_documentadas: JuicioBool | None = None
     cv_auditado: JuicioBool | None = None
+    # Palabras del usuario que levantan el tope de postulaciones activas por empresa (regla 11 de CLAUDE.md).
+    tope_empresa_levantado: str | None = Field(default=None, min_length=1)
 
 
 class SolicitudEnvio(BaseModel):
@@ -185,10 +190,13 @@ def _vigentes(
     excluida = slug_empresa(o.empresa) in {slug_empresa(e) for e in prio.empresas_excluidas}
     empresa = ("no_cumple", f"{o.empresa} está excluida") if excluida else ("cumple", "no excluida")
 
+    tope = _tope_por_empresa(o, todas, juicios)
+
     return [
         Condicion(nombre="vigencia_hoy", tipo="vigente", resultado=vigencia[0], detalle=vigencia[1]),
         Condicion(nombre="no_postulada_antes", tipo="vigente", resultado=antes[0], detalle=antes[1]),
         Condicion(nombre="empresa_no_excluida", tipo="vigente", resultado=empresa[0], detalle=empresa[1]),
+        Condicion(nombre="tope_por_empresa", tipo="vigente", resultado=tope[0], detalle=tope[1]),
         _juicio_bool("cv_auditado", juicios.cv_auditado),
         _juicio_bool("respuestas_documentadas", juicios.respuestas_documentadas),
     ]
@@ -257,12 +265,25 @@ def _umbral(o: Oportunidad, prio: Priorizacion) -> tuple[str, str]:
     )
 
 
-def _sin_proceso_activo(o: Oportunidad, todas: list[postulaciones.Postulacion]) -> tuple[str, str]:
-    activas = [
+def _activas_en_la_empresa(o: Oportunidad, todas: list[postulaciones.Postulacion]) -> list[str]:
+    return [
         p.id
         for p in todas
         if p.id != o.id and slug_empresa(p.empresa) == slug_empresa(o.empresa) and p.estado != "FINALIZADA"
     ]
+
+
+def _tope_por_empresa(o: Oportunidad, todas: list[postulaciones.Postulacion], juicios: Juicios) -> tuple[str, str]:
+    activas = _activas_en_la_empresa(o, todas)
+    if len(activas) < TOPE_ACTIVAS_POR_EMPRESA:
+        return "cumple", f"{len(activas)} de {TOPE_ACTIVAS_POR_EMPRESA} postulaciones activas en la empresa"
+    if juicios.tope_empresa_levantado:
+        return "cumple", f"tope levantado por el usuario: {juicios.tope_empresa_levantado}"
+    return "no_cumple", f"ya hay {len(activas)} postulaciones activas en la empresa: {', '.join(activas)}"
+
+
+def _sin_proceso_activo(o: Oportunidad, todas: list[postulaciones.Postulacion]) -> tuple[str, str]:
+    activas = _activas_en_la_empresa(o, todas)
     return (
         ("no_cumple", f"proceso activo en la empresa: {', '.join(activas)}")
         if activas
