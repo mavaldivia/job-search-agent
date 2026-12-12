@@ -46,9 +46,6 @@
 
 > Objetivo: bajar el costo por proceso sin perder calidad. Línea base en `docs/tracking/consumo.md`. Cada prueba fija su criterio antes de correr y nada cambia de modelo o de comportamiento sin la aprobación del usuario 1.
 
-- [ ] **B36 · Compactación anticipada** [dep: B35]: probar `CLAUDE_CODE_AUTO_COMPACT_WINDOW` en 200 k solo si las sesiones siguen pasando de ahí. Ahorro bruto máximo estimado ~9 %; riesgo de perder detalle a mitad de una postulación. (I:3 C:2 H:3 → 1.50)
-  - Claude: configurarlo en `.claude/settings.json`, nunca activo en la primera prueba durante un envío real, y comparar. Hecho el 2026-12-06 (ver `decisiones.md`): variable puesta en `.claude/settings.local.json`, rige desde la siguiente sesión. Criterio: se mantiene si el costo por turno del principal baja al menos 5 % contra sesiones similares y no hay que releer ni repetir pasos tras compactar. Pendiente: comparar con `consumo [N]` tras algunas sesiones sin envío real que pasen de 200 k.
-  - Usuario: aprobada el 2026-12-06. Quitar la línea de `.claude/settings.local.json` antes de correr `/postular`, `/postular100` o `/postula_sin_buscar100`.
 - [ ] **B38 · Revisión de cobertura de la búsqueda por código en uso real** [dep: B37]: por ahora se asume que funciona bien y se sigue usando (usuario 1, 2026-11-30). El costo ya cumplió el criterio (corrida diaria de las cuatro fuentes entre 0,33 y 0,38 USD, contra una mediana de 1,12) y el contraste del 2026-11-30 en Get on Board no halló vacantes fuera del recorrido por categorías. Falta solo que en uso real no aparezca una vacante afín del portal que el listado no traiga. (I:6 C:2 H:7 → 3.24)
   - Claude: si aparece una, revisar por qué quedó fuera.
   - Usuario: avisar si ve en el portal una vacante afín que no haya salido.
