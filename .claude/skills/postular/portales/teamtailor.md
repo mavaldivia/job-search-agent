@@ -17,3 +17,7 @@ Lecciones de postular en portales de empleo de empresas hechos con esta platafor
 - La URL con parámetros `utm` puede hacer que `javascript_tool` devuelva «BLOCKED: Cookie/query string data»; en esta corrida respondió bien al leer el formulario y al enviar.
 - `file_upload` rechazó la ruta de la carpeta de datos: se copió el PDF a una carpeta temporal ignorada por git y se borró después. Teamtailor guarda el CV en su servidor al subirlo (`resume_remote_url`).
 - Confirmación: página `/applications/<id>/thanks` con «Thanks for applying». Su invitación a «Connect» (crear un perfil más rico) no se toca.
+
+## Lección del 2026-12-13
+
+- Con un aviso para varias ciudades, «Ubicaciones» son casillas obligatorias (`candidate[location_ids][]`). Algunos formularios no traen casilla de privacidad: «Enviar solicitud» la acepta.

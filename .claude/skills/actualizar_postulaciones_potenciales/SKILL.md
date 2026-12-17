@@ -65,6 +65,8 @@ Un portal con búsqueda difusa (miles de resultados para un término genérico) 
 
 Ante login, 2FA, CAPTCHA o aviso de bloqueo, pausar esa fuente, registrar el corte y avisar al usuario; no pedir ni escribir credenciales.
 
+**Laborum por API** (2026-12-13): desde una pestaña de `laborum.cl`, `POST /api/avisos/searchV2?pageSize=50&page=0&sort=RECIENTES` con la cabecera `x-site-id: BMCL` y el cuerpo `{"filtros": [{"id": "dias_fecha_publicacion", "value": "publicacion-menor-a-4-dias"}], "query": "<término>"}` trae los avisos con el texto completo en `detalle`, sin abrir ficha por ficha. Si responde distinto, seguir con los pasos 1 a 6.
+
 ### Get on Board, Chiletrabajos, Himalayas y Take a Luk: por comando, sin recorrer el portal (B37, B39, B40)
 
 Estas fuentes no usan los pasos 1 a 6 ni §2: no navegar, no bajar páginas ni escribir scripts. `<fuente>` es `getonboard`, `chiletrabajos`, `himalayas` o `takealuk`.
