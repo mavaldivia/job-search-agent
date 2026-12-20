@@ -21,3 +21,4 @@ Lecciones de postular en portales de empleo de empresas hechos con esta platafor
 ## Lección del 2026-12-13
 
 - Con un aviso para varias ciudades, «Ubicaciones» son casillas obligatorias (`candidate[location_ids][]`). Algunos formularios no traen casilla de privacidad: «Enviar solicitud» la acepta.
+- **Himalayas → Teamtailor** (2026-12-17): el formulario abre directo en `/jobs/<id>-<slug>/applications/new`, sin Cloudflare, y `get_page_text` ya lista las preguntas. El teléfono es intl-tel y arranca en Brasil: escribir `+56...` cambia la bandera solo. Región y país son selects propios: clic en el campo de búsqueda antes de escribir. Volcar `form.elements` trae miles de radios de países: filtrar. `javascript_tool` queda bloqueado por la query; leer con `find`, `read_page` y capturas. El campo «Cover letter» es un `textarea` que `form_input` llena por su ref. La casilla de privacidad es del usuario.
