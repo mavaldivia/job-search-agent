@@ -821,6 +821,14 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 - **Estado del código** (hecho el mismo día): condición siempre vigente `tope_por_empresa` en `agente0/autonomia.py` (`TOPE_ACTIVAS_POR_EMPRESA = 2`): cuenta las postulaciones de la misma `slug_empresa` que no estén `FINALIZADA`, sin contar la propia, y bloquea a partir de la tercera en todo nivel. Se levanta con `juicios.tope_empresa_levantado` (las palabras del usuario, queda en la instantánea). `sin_proceso_activo` sigue aparte (preferencia al 75 %, una activa ya pide aprobar). Límite: una empresa confidencial con otro nombre no se ve en el código; esa comparación (cargo, ciudad, texto) la hace el agente.
 - **Para reabrir**: si el usuario nota que el tope le cuesta entrevistas, o si aparecen datos que muestren lo contrario.
 
+## 2026-12-21 — Se mantiene el ritmo de postulación hasta cerrar la ventana 2 de medición
+
+- **Contexto**: quinta revisión semanal (B12). Desde el 2026-11-19 hay 1 contacto en unos 69 envíos; las dos ventanas de D17 salen «sin conclusión» (la línea base tiene 1 contacto y se piden 5 por ventana). Diciembre y enero son meses lentos para contratar, así que la estacionalidad se mezcla con cualquier lectura.
+- **Opciones**: (1) seguir igual hasta el cierre de la ventana 2 (2027-01-13), con la comparación limpia pero sin corregir lo que hoy no rinde; (2) bajar el volumen, mirar qué tuvo el único contacto, correr `investigar_cv` y postular a menos vacantes y más afines, a costa de perder la comparabilidad con la línea base. Se recomendó la 2.
+- **Elegido** (el usuario 1): la 1. No se cambia el volumen, el nivel (75 %) ni el CV hasta el cierre de la ventana 2.
+- **Descartado por ahora**: la 2. Sigue disponible; no se descartó por mala sino por preferir medir con el ritmo actual.
+- **Para reabrir**: al cerrar la ventana 2, o antes si el usuario lo pide; en ese momento se mira el contacto que hubo (portal, familia de cargo, versión del CV) y se decide con la ventana completa.
+
 ## Pendientes de decisión
 
 Ninguna: D1 a D18 están cerradas (2026-11-15). Queda abierto el mecanismo de intercambio de señales de D18, que se define al construirlo, y las confirmaciones del usuario 1 de la Fase 2 en `docs/tracking/todos.md`.
