@@ -238,6 +238,8 @@ def test_un_proceso_activo_en_la_misma_empresa_manda_el_envio_a_la_cola(raiz, tm
     decision = evaluar(raiz, vacante(raiz, 2, empresa="Acme"), PORTAL_BAJO, JUICIOS)
 
     assert estado(decision, "sin_proceso_activo") == "no_cumple"
+    assert estado(decision, "tope_por_empresa") == "cumple"
+    assert decision.bloqueos == []
     assert otra in next(c.detalle for c in decision.condiciones if c.nombre == "sin_proceso_activo")
     assert decision.acciones["envio"] == "aprobar"
 
@@ -284,6 +286,20 @@ def test_el_usuario_levanta_el_tope_por_empresa_con_sus_palabras(raiz):
 
     assert estado(decision, "tope_por_empresa") == "cumple"
     assert decision.bloqueos == []
+    crear(
+        raiz,
+        "Acme",
+        "Cargo 3",
+        "https://empleos.example.com/vacante/3",
+        tope_empresa_levantado=juicios.tope_empresa_levantado,
+    )
+    assert estado(evaluar(raiz, tercera, PORTAL_BAJO, JUICIOS), "tope_por_empresa") == "no_cumple"
+    assert evaluar(raiz, tercera, PORTAL_BAJO, juicios).bloqueos == []
+
+
+def test_no_se_levanta_el_tope_con_una_excepcion_en_blanco():
+    with pytest.raises(ValidationError):
+        Juicios(tope_empresa_levantado="  ")
 
 
 @pytest.mark.parametrize("nivel", [0, 50, 100])
@@ -383,8 +399,9 @@ def test_un_portal_fuera_de_las_fuentes_se_rechaza(raiz):
 def test_el_limite_diario_por_riesgo_bloquea_el_envio_siguiente(raiz, tmp_path):
     configurar(raiz, 0, {"pausa_minutos": 0})
     for n in range(3):
-        id_ = vacante(raiz, n)
-        crear(raiz, "Acme", f"Cargo {n}", f"https://empleos.example.com/vacante/{n}")
+        empresa = f"Empresa {n}"
+        id_ = vacante(raiz, n, empresa=empresa)
+        crear(raiz, empresa, f"Cargo {n}", f"https://empleos.example.com/vacante/{n}")
         enviar(raiz, tmp_path, id_, PORTAL_ALTO)
     nueva = vacante(raiz, 9, empresa="Otra")
 

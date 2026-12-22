@@ -1,10 +1,13 @@
 import json
 from datetime import date, datetime, timezone
+from unittest.mock import patch
 
 import pytest
 
+from agente0 import oportunidades
 from agente0.busquedas import (
     conocida,
+    conocida_lote,
     cupo,
     pendiente,
     registrar_consulta,
@@ -206,6 +209,42 @@ def test_una_vista_descartada_a_simple_vista_se_reconoce_y_guarda_su_motivo(raiz
 def test_conocida_exige_enlace_o_empresa_y_cargo(raiz):
     with pytest.raises(ValueError, match="url"):
         conocida(raiz, empresa="Acme")
+
+
+def test_el_lote_conserva_orden_repeticiones_y_coincidencias_con_una_lectura_por_registro(raiz):
+    espejo = "https://portal.example.com/aviso/12"
+    registrar(raiz, "Acme", "Jefe de Datos", URL, VIGENCIA, fuentes=[{"nombre": "Indeed Chile", "url": espejo}])
+    enlace = "https://portal.example.com/aviso/13"
+    registrar_vista(raiz, "Indeed Chile", empresa="Beta", cargo="Dirección", url=enlace, motivo="otro rubro")
+    consultas = [
+        {"url": espejo + "?utm_source=otra", "empresa": "Acme", "cargo": "Jefe de Datos"},
+        {"url": "https://nuevo.example.com/9"},
+        {"empresa": "BETA", "cargo": "direccion"},
+        {"url": enlace},
+        {"empresa": "acme", "cargo": "jefe de datos"},
+        {"url": espejo},
+    ]
+    individuales = [conocida(raiz, **aviso) for aviso in consultas]
+    with patch.object(oportunidades, "listar", wraps=oportunidades.listar) as lista, patch(
+        "agente0.busquedas.vistas", wraps=vistas
+    ) as previas:
+        lote = conocida_lote(raiz, consultas)
+        lista.assert_called_once_with(raiz)
+        previas.assert_called_once_with(raiz)
+    assert lote == individuales
+    assert lote[0] == lote[-1] and lote[1] is None
+    assert lote[0].coincide_por == lote[3].coincide_por == "url"
+    assert lote[2].coincide_por == lote[4].coincide_por == "empresa_y_cargo"
+    assert lote[2].origen == "VISTA" and lote[4].origen == "OPORTUNIDAD"
+
+
+def test_el_lote_respeta_la_primera_ficha_aunque_otra_tenga_el_mismo_enlace(raiz):
+    primera = registrar(raiz, "Acme", "Jefe", URL, VIGENCIA)
+    enlace = "https://portal.example.com/13"
+    registrar_vista(raiz, "Indeed Chile", empresa="Acme", cargo="Jefe", url=enlace, motivo="ya revisada")
+    por_par, por_url = conocida_lote(raiz, [{"empresa": "Acme", "cargo": "Jefe", "url": enlace}, {"url": enlace}])
+    assert (por_par.id, por_par.coincide_por) == (primera.id, "empresa_y_cargo")
+    assert (por_url.origen, por_url.coincide_por) == ("VISTA", "url")
 
 
 def test_el_registro_solo_se_agrega_y_mezcla_busquedas_y_vistas(raiz):

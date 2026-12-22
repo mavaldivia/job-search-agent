@@ -5,8 +5,10 @@ import sys
 
 import pytest
 
+from agente0 import oportunidades, postulaciones
 from agente0.datos import ENV_VAR, REPO, crear_estructura
 from tests.test_oportunidades import URL, VIGENCIA, criterios, filtros
+from tests.test_ranking import vacante
 
 
 def _cli(raiz, *args: str, entrada: str = "") -> subprocess.CompletedProcess:
@@ -66,6 +68,66 @@ def test_configuracion_ver_muestra_la_priorizacion_vigente_aunque_el_archivo_no_
     assert (resultado.returncode, efectiva["autonomia"], efectiva["priorizacion"]["top"]) == (0, 25, 10)
 
 
+def test_las_secciones_conservan_el_nombre_y_los_valores_efectivos(raiz):
+    completa = json.loads(_cli(raiz, "configuracion", "ver").stdout)
+    for campo in ("autonomia", "priorizacion"):
+        parte = _cli(raiz, "configuracion", "ver", "--seccion", campo)
+        assert json.loads(parte.stdout) == {campo: completa[campo]}
+
+
+def test_resumen_de_oportunidades_con_filtro_y_detalle_por_id(raiz):
+    activa = vacante(raiz, 1, 90, 90)
+    cerrada = vacante(raiz, 2, 80, 80)
+    oportunidades.cambiar_estado(raiz, cerrada, "CERRADO", "aviso cerrado")
+    todas = json.loads(_cli(raiz, "oportunidad", "listar", "--resumen").stdout)
+    [fila] = json.loads(_cli(raiz, "oportunidad", "listar", "POTENCIAL", "--resumen").stdout)
+    detalle = json.loads(_cli(raiz, "oportunidad", "ver", activa).stdout)
+    assert {item["id"] for item in todas} == {activa, cerrada}
+    assert fila == {campo: detalle[campo] for campo in ("id", "empresa", "cargo", "estado", "url")}
+    assert detalle["evaluacion"]["criterios"]
+
+
+def test_el_ranking_compacto_preserva_decisiones_y_guarda_el_original_completo(raiz):
+    assert _cli(raiz, "ranking", "ultimo", "--compacto").stdout.strip() == "sin_ranking"
+    fuente = {"nombre": "Portal", "url": URL}
+    vacante(raiz, 1, 80, 80, fuentes=[fuente])
+    generado = _cli(raiz, "ranking", "generar", "--compacto")
+    ultimo = _cli(raiz, "ranking", "ultimo", "--compacto")
+    completo = _cli(raiz, "ranking", "ultimo")
+    assert generado.stdout == ultimo.stdout and len(ultimo.stdout) < len(completo.stdout)
+    original = json.loads(completo.stdout)
+    assert original["top"][0].pop("contribuciones")
+    assert original["top"][0]["fuentes"][0].pop("url") == URL
+    assert json.loads(ultimo.stdout) == original
+
+
+def test_consulta_por_lote_desde_stdin_respeta_posiciones_y_nulos(raiz):
+    oportunidad = oportunidades.registrar(raiz, "Acme", "Jefe", URL, VIGENCIA)
+    consultas = [{"url": URL}, {"url": "https://portal.example.com/456"}, {"empresa": "ACME", "cargo": "Jefe"}]
+    resultado = _cli(raiz, "busqueda", "conocida-lote", entrada=json.dumps(consultas))
+    exacta, nueva, posible = json.loads(resultado.stdout)
+    assert nueva is None and exacta["id"] == posible["id"] == oportunidad.id
+    assert (exacta["coincide_por"], posible["coincide_por"]) == ("url", "empresa_y_cargo")
+    assert json.loads(_cli(raiz, "busqueda", "conocida-lote", entrada="[]").stdout) == []
+
+
+def test_revisar_descartes_solo_lista_los_del_filtro_antiguo_sin_modificar_datos(raiz):
+    postulaciones.crear(raiz, "Acme", "Gerente", URL)
+    anterior = vacante(raiz, 1, 90, 90, empresa="ACME")
+    manual = vacante(raiz, 2, 90, 90)
+    oportunidades.cambiar_estado(raiz, anterior, "DESCARTADO", "proceso activo en esa empresa")
+    oportunidades.cambiar_estado(raiz, manual, "DESCARTADO", "decisión del usuario")
+    antes = {ruta: ruta.read_bytes() for ruta in raiz.rglob("*") if ruta.is_file()}
+
+    resultado = _cli(raiz, "ranking", "revisar-descartes")
+
+    assert resultado.returncode == 0, resultado.stderr
+    [fila] = json.loads(resultado.stdout)
+    assert (fila["id"], fila["activas"], fila["cumple_umbrales"]) == (anterior, 1, True)
+    assert fila["otro_filtro"] is None and not fila["tiene_postulacion"]
+    assert {ruta: ruta.read_bytes() for ruta in raiz.rglob("*") if ruta.is_file()} == antes
+
+
 def test_ranking_ultimo_sin_ranking_lo_dice(raiz):
     resultado = _cli(raiz, "ranking", "ultimo")
 
@@ -96,6 +158,10 @@ def test_cambiar_estado_y_fuentes_por_cli(raiz):
     [
         (("oportunidad", "ver", "no-existe"), ""),
         (("oportunidad", "listar", "INVENTADO"), ""),
+        (("oportunidad", "listar", "--resumen", "INVENTADO"), ""),
+        (("configuracion", "ver", "--seccion", "inventada"), ""),
+        (("busqueda", "conocida-lote"), '{"url":"https://portal.example.com"}'),
+        (("busqueda", "conocida-lote"), '[{"empresa":"Acme","cargo":"Jefe"},{"empresa":"Beta"}]'),
         (("oportunidad", "registrar"), "{no es json"),
         (("fuentes", "agregar"), json.dumps({"nombre": "X"})),
     ],

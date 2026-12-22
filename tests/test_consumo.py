@@ -6,6 +6,7 @@ from agente0.__main__ import main
 from agente0.busquedas import Consulta
 from agente0.consumo import carpeta_transcripts, costo, por_envios, por_proceso, ultimas_sesiones
 from agente0.datos import REPO
+from agente0.oportunidades import registrar
 
 # Transcripts inventados: solo reproducen la forma de los de Claude Code.
 USO = {
@@ -32,6 +33,30 @@ def _escribir(archivo, lineas):
 
 def _bash(comando):
     return {"type": "tool_use", "id": comando, "name": "Bash", "input": {"command": comando}}
+
+
+def _registro(datos, id_, *, preguntas=0, intentos=1, confirmado=True, evidencia=True):
+    carpeta = datos / "postulaciones" / id_
+    fecha = "2030-01-15T15:00:00+00:00"
+    eventos = []
+    for numero in range(1, intentos + 1):
+        destino = carpeta / "instantanea" / f"{numero:03d}"
+        destino.mkdir(parents=True)
+        envio = {
+            "autonomia": 0,
+            "aprobacion": "usuario",
+            "cv": "cv.pdf",
+            "portal": "Portal inventado" if numero == intentos else "Intento fallido",
+            "respuestas": [{"pregunta": "Pregunta", "texto": "Respuesta"}] * preguntas,
+        }
+        (destino / "envio.json").write_text(json.dumps(envio))
+        for estado in ("PREPARADA", "ENVIO_INTENTADO"):
+            eventos.append({"fecha": fecha, "tipo": "CAMBIO_ESTADO", "estado": estado})
+    if confirmado:
+        eventos.append({"fecha": fecha, "tipo": "CAMBIO_ESTADO", "estado": "POSTULADO"})
+    if evidencia:
+        (destino / "evidencia.json").write_text(json.dumps({"tipo": "verificacion_portal", "detalle": "Recibida"}))
+    _escribir(carpeta / "eventos.jsonl", eventos)
 
 
 def _subagente(sesion, numero, descripcion, *lineas):
@@ -112,9 +137,7 @@ def test_costo_por_proceso(tmp_path, monkeypatch):
     hijo = carpeta / "sesion02" / "subagents" / "agent-1.jsonl"
     _escribir(hijo, [_turno("s1")])
     hijo.with_suffix(".meta.json").write_text(json.dumps({"toolUseId": "a", "description": "Preparar postulación"}))
-    envio = tmp_path / "datos" / "postulaciones" / id_ / "instantanea" / "1" / "envio.json"
-    envio.parent.mkdir(parents=True)
-    envio.write_text(json.dumps({"portal": "Portal inventado", "respuestas": [1, 2, 3]}))
+    _registro(tmp_path / "datos", id_, preguntas=3)
     resultado = por_proceso(REPO, tmp_path / "datos")
     assert resultado["subagentes"]["preparar postulación"]["n"] == 1
     assert resultado["postulacion_por_portal"]["Portal inventado"]["usd_mediana"] == 2.8
@@ -208,9 +231,7 @@ def test_envios_en_sesion_limpia_contra_larga(tmp_path, monkeypatch, capsys):
         confirmar = _bash(f"python -m agente0 postulacion confirmar {id_}")
         lineas = [_turno("m1", evaluar, uso=uso), _turno("m2", uso=uso), _turno("m3", confirmar, uso=uso)]
         _escribir(carpeta / f"{sesion}.jsonl", lineas)
-        envio = datos / "postulaciones" / id_ / "instantanea" / "1" / "envio.json"
-        envio.parent.mkdir(parents=True)
-        envio.write_text(json.dumps({"portal": "Portal inventado", "respuestas": []}))
+        _registro(datos, id_)
     resultado = por_envios(REPO, datos)
     limpia, larga = resultado["sesion_limpia"], resultado["base_sesion_larga"]
     assert (limpia["n"], larga["n"]) == (1, 1)
@@ -222,3 +243,174 @@ def test_envios_en_sesion_limpia_contra_larga(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("AGENTE0_DATOS", raising=False)
     assert main(["consumo", "envios"]) == 1  # sin datos no hay con qué cruzar
     assert "error" in capsys.readouterr().err
+
+
+def test_manual_sin_transcript_exige_evento_y_evidencia_y_no_inventa_costo(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    datos = tmp_path / "datos"
+    _registro(datos, "acme-manual-000001", intentos=2)
+    _registro(datos, "acme-intento-000002", confirmado=False)
+    _registro(datos, "acme-incompleta-000003", evidencia=False)
+
+    resultado = por_envios(REPO, datos)
+
+    [fila] = resultado["envios"]
+    assert resultado["confirmados"] == resultado["sin_consumo_atribuible"] == 1
+    assert (fila["id"], fila["intento"], fila["portal"]) == ("acme-manual-000001", 2, "Portal inventado")
+    assert fila["consumo"] is fila["sesion"] is fila["limpia"] is None
+    assert resultado["corridas"] == {}
+    assert por_proceso(REPO, datos)["postulacion_por_portal"] == {}
+
+
+def test_dos_subagentes_en_paralelo_y_costos_compartidos_cuadran_por_turno(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    carpeta = carpeta_transcripts(REPO)
+    datos = tmp_path / "datos"
+    ids = ["acme-uno-000001", "beta-dos-000002"]
+    lanzamientos = []
+    for numero, id_ in enumerate(ids, 1):
+        _registro(datos, id_, preguntas=numero)
+        lanzamientos.append({"type": "tool_use", "id": str(numero), "name": "Agent", "input": {"prompt": id_}})
+        confirmar = _bash(f"ID='{id_}'; python -m agente0 postulacion confirmar \"$ID\"")
+        _subagente(carpeta / "lote", numero, "Preparar postulación", _turno("inicio"), _turno("fin", confirmar))
+    _subagente(carpeta / "lote", 3, "Buscar en portal", _turno("buscar"))
+    _escribir(carpeta / "lote.jsonl", [_turno("ajeno"), _turno("lanzar", *lanzamientos)])
+
+    resultado = por_envios(REPO, datos)
+
+    assert {fila["id"] for fila in resultado["envios"]} == set(ids)
+    for fila in resultado["envios"]:
+        assert fila["sesion"] == "lote" and fila["confirmacion_en"] == "subagentes"
+        assert fila["principal_usd"] == 0 and fila["subagentes_usd"] == 1.4
+        assert fila["limpia"] is None
+    corrida = resultado["corridas"]["lote"]
+    assert corrida["atribuido"]["usd"] == 2.8
+    assert corrida["compartido"]["usd"] == 1.4
+    assert corrida["sin_atribuir"]["usd"] == 0.7
+    assert corrida["total"]["usd"] == 4.9
+    assert corrida["total"]["tokens"] == {
+        "entrada": 7000, "escritura_cache": 700_000, "lectura_cache": 7_000_000, "salida": 138_600
+    }
+    assert por_proceso(REPO, datos)["postulacion_por_portal"]["Portal inventado"]["n"] == 2
+
+
+def test_un_comando_para_dos_envios_se_cuenta_una_vez_y_no_se_carga_a_ambos(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    carpeta = carpeta_transcripts(REPO)
+    datos = tmp_path / "datos"
+    ids = ["acme-uno-000001", "beta-dos-000002"]
+    for id_ in ids:
+        _registro(datos, id_)
+    comando = _bash("python -m agente0 postulacion confirmar \"$ID\"")
+    respuesta = {
+        "type": "tool_result",
+        "tool_use_id": comando["id"],
+        "content": json.dumps([{"id": id_, "estado": "POSTULADO"} for id_ in ids]),
+    }
+    _escribir(carpeta / "lote.jsonl", [_turno("m1", comando), {"type": "user", "message": {"content": [respuesta]}}])
+
+    resultado = por_envios(REPO, datos)
+
+    assert resultado["confirmados"] == 2
+    assert all(fila["sesion"] == "lote" and fila["consumo"] is None for fila in resultado["envios"])
+    assert resultado["corridas"]["lote"]["compartido"]["usd"] == 0.7
+
+
+def test_reanudacion_y_reintento_agrupan_el_gasto_sin_duplicar_la_confirmacion(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    carpeta = carpeta_transcripts(REPO)
+    datos = tmp_path / "datos"
+    id_ = "acme-uno-000001"
+    _registro(datos, id_, intentos=2)
+    inicio = _turno("m1", _bash(f"python -m agente0 autonomia evaluar {id_}"))
+    reanudado = _turno("m2", _bash(f"python -m agente0 postulacion intentar {id_}"))
+    fin = _turno("m3", _bash(f"python -m agente0 postulacion confirmar '{id_}'"))
+    _escribir(carpeta / "primera.jsonl", [inicio, _turno("fallo", _bash(f"agente0 postulacion fallido {id_}"))])
+    _escribir(carpeta / "segunda.jsonl", [inicio, reanudado, fin, fin])
+
+    resultado = por_envios(REPO, datos)
+
+    [fila] = resultado["envios"]
+    assert fila["sesion"] == "segunda" and fila["intento"] == 2
+    assert fila["limpia"] is None
+    assert fila["consumo"]["usd"] == 2.8
+    assert set(fila["por_corrida"]) == {"primera", "segunda"}
+    assert sum(parte["total"]["tokens"]["entrada"] for parte in resultado["corridas"].values()) == 4000
+
+
+def test_un_comando_largo_se_vincula_por_la_hora_del_resultado_y_conserva_la_fuente(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    datos = tmp_path / "datos"
+    enlace = "https://portal.example.com/empleo/1"
+    oportunidad = registrar(
+        datos,
+        "Empresa inventada",
+        "Cargo",
+        enlace,
+        {"verificada_el": "2030-01-15", "fuente": "portal", "evidencia": "abierta"},
+        fuentes=[{"nombre": "Bolsa de origen", "url": enlace}],
+    )
+    _registro(datos, oportunidad.id)
+    comando = _bash(f"ID={oportunidad.id}; python -m agente0 postulacion confirmar $ID")
+    inicio = _turno("inicio", comando)
+    inicio["timestamp"] = "2030-01-15T14:53:00Z"
+    resultado = {"type": "tool_result", "tool_use_id": comando["id"], "content": "POSTULADO"}
+    fin = {"type": "user", "timestamp": "2030-01-15T15:00:01Z", "message": {"content": [resultado]}}
+    _escribir(carpeta_transcripts(REPO) / "larga.jsonl", [inicio, fin])
+
+    [fila] = por_envios(REPO, datos)["envios"]
+
+    assert (fila["sesion"], fila["confirmacion_en"]) == ("larga", "principal")
+    assert fila["fuentes"] == ["Bolsa de origen"] and fila["portal"] == "Portal inventado"
+
+
+def test_el_cv_de_referencia_no_recibe_el_gasto_del_subagente_de_otra_vacante(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    datos = tmp_path / "datos"
+    carpeta = carpeta_transcripts(REPO)
+    propia, plantilla = "acme-uno-000001", "beta-dos-000002"
+    _registro(datos, propia)
+    _registro(datos, plantilla)
+    lanzar = {"type": "tool_use", "id": "1", "name": "Agent", "input": {"prompt": propia}}
+    _escribir(carpeta / "prueba.jsonl", [_turno("m1", lanzar)])
+    _subagente(
+        carpeta / "prueba", 1, "Preparar postulación",
+        _turno("s1", _bash(f"cp $O/{plantilla}/cv/x/cv_ats.tex .")),
+        _turno("s2", _bash(f"agente0 postulacion confirmar {propia}")),
+    )
+
+    filas = {fila["id"]: fila for fila in por_envios(REPO, datos)["envios"]}
+
+    assert filas[propia]["subagentes_usd"] == 1.4
+    assert filas[plantilla]["consumo"] is None
+
+
+def test_prechequeo_solo_mide_tramos_completos_del_principal(transcripts, tmp_path):
+    abrir = "python -m agente0 carriles prechequeo"
+    cerrar = abrir + " --observaciones"
+    final = {"type": "tool_result", "tool_use_id": cerrar, "content": '{"lanzamientos_evitados":2}'}
+    _escribir(
+        transcripts / "previo.jsonl",
+        [
+            _turno("a", _bash(abrir)),
+            _turno("b", _bash(cerrar)),
+            {"type": "user", "message": {"content": [{**final, "is_error": True}]}},
+            _turno("c", _bash(abrir)),
+            _turno("d", _bash(abrir + " --rentas")),
+            _turno("e", {"type": "tool_use", "id": "web", "name": "find", "input": {}}),
+            _turno("f", _bash(cerrar)),
+            {"type": "user", "message": {"content": [final]}},
+            _turno("g", _bash(abrir)),
+        ],
+    )
+    resultado = por_proceso(REPO, tmp_path / "datos")["prechequeo"]
+    assert resultado["lotes"] == 1 and resultado["lanzamientos_evitados"] == 2
+    assert resultado["turnos"] == 4 and resultado["usd"] == 2.8
+    assert resultado["tokens"]["entrada"] == 4000
+
+
+def test_contexto_inicial_y_costo_total_por_tarea(transcripts, tmp_path):
+    _subagente(transcripts / "sesion01", 2, "Buscar Portal A", _turno("a"), _turno("b"))
+    tareas = por_proceso(REPO, tmp_path / "datos")["subagentes"]
+    assert tareas["buscar vacantes (1 fuente)"]["contexto_inicial_mediana"] == 1_101_000
+    assert tareas["buscar vacantes (1 fuente)"]["usd_mediana"] == 1.4

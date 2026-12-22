@@ -19,6 +19,7 @@ from agente0 import (
     oportunidades,
     planilla,
     postulaciones,
+    prechequeo,
     privacidad,
     ranking,
     recordatorios,
@@ -42,25 +43,27 @@ PORTALES = {
 }
 
 USO = (
-    "uso: python -m agente0 init | configuracion ver | revision ultima | revision registrar (JSON por stdin)"
+    "uso: python -m agente0 init | configuracion ver [--seccion <campo>] | revision ultima | revision registrar (JSON por stdin)"
     " | recordatorio pendientes | recordatorio preguntado|operacion|ultima <experiencia|cv_base|configuracion|terminos>"
     " | cv calibrar <archivo.tex> <paginas> | cv verificar <archivo.tex> <limites.json> | cv id <carpeta del CV adaptado> (ID numérico)"
     " | postulacion crear | postulacion ver|intentar|confirmar|fallido|evento|recompensar|finalizar <id> (JSON por stdin salvo ver y recompensar)"
     " | planilla sync (agrega a postulaciones.csv las postulaciones confirmadas que falten)"
     " | planilla accionables <id> (texto por stdin; vacío la limpia)"
     " | privacidad [--hook] [<repo>] (busca datos del usuario en lo versionado; sale con error si los hay)"
-    " | respuestas listar|pendientes | respuestas ver|versiones <categoria> [<variante>]"
+    " | respuestas listar [--indice] | respuestas pendientes | respuestas ver|versiones <categoria> [<variante>]"
+    " | respuestas ver <id> --version <numero>"
     " | respuestas guardar|revisar (JSON por stdin)"
-    " | oportunidad registrar (JSON por stdin) | oportunidad listar [ESTADO] | oportunidad ver <id>"
+    " | oportunidad registrar (JSON por stdin) | oportunidad listar [ESTADO] [--resumen] | oportunidad ver <id>"
     " | oportunidad evaluar|estado|renta <id> (JSON por stdin)"
-    " | ranking generar|ultimo | fuentes listar | fuentes guardar|agregar (JSON por stdin)"
-    " | busqueda resumen | busqueda vistas | busqueda consulta|vista|pendiente|cupo|conocida (JSON por stdin)"
+    " | ranking generar|ultimo [--compacto] | ranking revisar-descartes | fuentes listar | fuentes guardar|agregar (JSON por stdin)"
+    " | busqueda resumen | busqueda vistas | busqueda consulta|vista|pendiente|cupo|conocida|conocida-lote (JSON por stdin)"
     " | busqueda terminos | busqueda terminos-guardar (JSON por stdin: lista de términos)"
     " | getonboard|chiletrabajos|himalayas|takealuk listar | ... leer <n>... | ... registrar (JSON por stdin: evaluaciones, descartadas)"
     " | autonomia evaluar <id> (JSON por stdin: portal, juicios) | autonomia matriz [nivel] | autonomia aviso <nivel>"
     " | configuracion editar (JSON por stdin: cambios, confirmacion)"
     " | simulacion (JSON por stdin: cambios; no modifica la configuración)"
     " | carriles (plan de carriles por portal para postular en paralelo)"
+    " | carriles prechequeo [--rentas|--observaciones] (con opción: JSON por stdin)"
     " | consumo [N] (gasto de las últimas N sesiones, por etapa; 1 si no se indica) | consumo procesos (costo por tipo) | consumo envios (principal por envío, sesión limpia contra larga)"
     " | resumen semanal [desde hasta] | resumen revisado (JSON por stdin: horas_esfuerzo, nota, desde y hasta opcionales)"
     " | medicion ventanas | medicion respuestas"
@@ -72,6 +75,8 @@ ACCIONES_POSTULACION = ("crear", "ver", "intentar", "confirmar", "fallido", "eve
 
 
 def main(argv: list[str]) -> int:
+    if argv[:3] == ["configuracion", "ver", "--seccion"] and len(argv) == 4:
+        return _datos(argv)
     if argv in (["init"], ["configuracion", "ver"], ["revision", "ultima"], ["revision", "registrar"]):
         return _datos(argv)
     if argv[:1] == ["recordatorio"]:
@@ -103,6 +108,8 @@ def main(argv: list[str]) -> int:
         return _simulacion()
     if argv == ["carriles"]:
         return _carriles()
+    if argv[:2] == ["carriles", "prechequeo"] and argv[2:] in ([], ["--rentas"], ["--observaciones"]):
+        return _carriles(argv[1:])
     if argv == ["consumo", "procesos"]:
         return _consumo_procesos()
     if argv == ["consumo", "envios"]:
@@ -117,6 +124,8 @@ def main(argv: list[str]) -> int:
         return _renta(argv[1:])
     if argv[:1] == ["mercado"]:
         return _mercado(argv[1:])
+    if len(argv) == 3 and argv[0] == "ranking" and argv[1] in ("generar", "ultimo") and argv[2] == "--compacto":
+        return _ranking_o_fuentes(argv[0], argv[1], compacto=True)
     if argv[:1] in (["ranking"], ["fuentes"]) and len(argv) == 2:
         return _ranking_o_fuentes(argv[0], argv[1])
     if len(argv) == 4 and argv[:2] == ["cv", "calibrar"] and argv[3].isdigit():
@@ -175,8 +184,14 @@ def _datos(argv: list[str]) -> int:
             crear_estructura(raiz)
             cargar_configuracion(raiz)
             print(raiz)
-        elif argv == ["configuracion", "ver"]:
-            print(cargar_configuracion(datos_dir()).model_dump_json(indent=2))
+        elif argv[:2] == ["configuracion", "ver"]:
+            config = cargar_configuracion(datos_dir())
+            if len(argv) == 2:
+                print(config.model_dump_json(indent=2))
+            elif argv[3] in type(config).model_fields:
+                print(config.model_dump_json(include={argv[3]}))
+            else:
+                raise ValueError(f"sección de configuración desconocida: {argv[3]}")
         elif argv == ["revision", "ultima"]:
             print(fecha_ultima_revision(datos_dir()) or "sin_revision")
         else:
@@ -266,6 +281,13 @@ def _planilla_accionables(id_: str) -> int:
 def _respuestas(accion: str, resto: list[str]) -> int:
     try:
         raiz = datos_dir()
+        if accion == "listar" and resto == ["--indice"]:
+            _compacto(respuestas.listar(raiz), {"id", "version", "tipo", "aprobada_por"})
+            return 0
+        if accion == "ver" and len(resto) == 3 and resto[1] == "--version":
+            respuesta, vigente = respuestas.por_version(raiz, resto[0], int(resto[2]))
+            _compacto(respuesta.model_dump(mode="json") | {"vigente": vigente})
+            return 0
         if accion in ("listar", "pendientes") and not resto:
             resultado = respuestas.listar(raiz) if accion == "listar" else respuestas.pendientes(raiz)
         elif accion in ("ver", "versiones") and len(resto) in (1, 2):
@@ -283,14 +305,17 @@ def _respuestas(accion: str, resto: list[str]) -> int:
         else:
             print(USO, file=sys.stderr)
             return 2
-        if isinstance(resultado, list):
-            print(json.dumps([r.model_dump(mode="json") for r in resultado], ensure_ascii=False, indent=2))
-        elif resultado is not None:
-            print(resultado.model_dump_json(indent=2))
+        _imprimir(resultado)
     except (DatosError, ValueError, TypeError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0
+
+
+def _compacto(resultado, campos: set[str] | None = None) -> None:
+    if isinstance(resultado, list):
+        resultado = [fila.model_dump(mode="json", include=campos) if fila is not None else None for fila in resultado]
+    print(json.dumps(resultado, ensure_ascii=False, separators=(",", ":")))
 
 
 def _imprimir(resultado) -> None:
@@ -303,6 +328,10 @@ def _imprimir(resultado) -> None:
 def _oportunidad(accion: str, resto: list[str]) -> int:
     try:
         raiz = datos_dir()
+        if accion == "listar" and "--resumen" in resto and len(resto) <= 2:
+            resto.remove("--resumen")
+            _compacto(oportunidades.listar(raiz, *resto), {"id", "empresa", "cargo", "estado", "url"})
+            return 0
         if accion == "listar" and len(resto) <= 1:
             resultado = oportunidades.listar(raiz, *resto)
         elif accion == "ver" and len(resto) == 1:
@@ -339,6 +368,9 @@ def _busqueda(accion: str) -> int:
                 else busquedas.guardar_terminos(raiz, json.loads(sys.stdin.read()))
             )
             print(json.dumps(terminos, ensure_ascii=False))
+            return 0
+        elif accion == "conocida-lote":
+            _compacto(busquedas.conocida_lote(raiz, json.loads(sys.stdin.read())))
             return 0
         elif accion in ("consulta", "vista", "pendiente", "cupo", "conocida"):
             entrada = json.loads(sys.stdin.read())
@@ -437,9 +469,16 @@ def _simulacion() -> int:
     return 0
 
 
-def _carriles() -> int:
+def _carriles(opciones: list[str] | None = None) -> int:
     try:
-        _imprimir(carriles.planear(datos_dir()))
+        raiz = datos_dir()
+        if not opciones:
+            _imprimir(carriles.planear(raiz))
+            return 0
+        lote = prechequeo.Lote.model_validate_json(sys.stdin.read()) if len(opciones) > 1 else prechequeo.Lote()
+        if "--rentas" in opciones and any(v.web for v in lote.vacantes.values()):
+            raise ValueError("usa --observaciones para incluir la lectura del portal")
+        _compacto(prechequeo.revisar(raiz, lote).model_dump(mode="json", exclude_none=True))
     except (DatosError, ValueError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
@@ -522,11 +561,13 @@ def _mercado(resto: list[str]) -> int:
     return 0
 
 
-def _ranking_o_fuentes(grupo: str, accion: str) -> int:
+def _ranking_o_fuentes(grupo: str, accion: str, compacto: bool = False) -> int:
     try:
         raiz = datos_dir()
         if (grupo, accion) == ("ranking", "generar"):
             resultado = ranking.generar(raiz)
+        elif (grupo, accion) == ("ranking", "revisar-descartes"):
+            resultado = ranking.revisar_descartes(raiz)
         elif (grupo, accion) == ("ranking", "ultimo"):
             resultado = ranking.ultimo(raiz)
             if resultado is None:
@@ -541,7 +582,14 @@ def _ranking_o_fuentes(grupo: str, accion: str) -> int:
         else:
             print(USO, file=sys.stderr)
             return 2
-        _imprimir(resultado)
+        if compacto:
+            excluir = {
+                "top": {"__all__": {"contribuciones": True, "fuentes": {"__all__": {"url"}}}},
+                "fuera_del_top": {"__all__": {"url", "brecha_principal"}},
+            }
+            print(resultado.model_dump_json(exclude=excluir))
+        else:
+            _imprimir(resultado)
     except (DatosError, ValueError, TypeError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

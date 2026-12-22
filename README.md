@@ -10,7 +10,7 @@ Agente que apoya y automatiza la búsqueda laboral de cualquier persona que quie
 
 1. **Inicio**: primera vez, onboarding; si no, menú.
 2. **Operaciones**: actualizar perfil, postulaciones potenciales, estado de una postulación, CV base (con investigación ATS), configuración (incluida la autonomía) y respuestas tipo.
-3. **Subflujo de postulación**: adaptar el CV, compuerta de autonomía, postular por navegación web, marcar "postulado" solo con confirmación y guardar el detalle. Si para avanzar en el formulario hace falta algo que solo puede hacer el usuario (aceptar privacidad o términos, crear cuenta, iniciar sesión), se le pide antes de adaptar el CV.
+3. **Subflujo de postulación**. Antes de delegar una vacante, comprobar estado, duplicados, cupos y renta. Verificar la sesión, vigencia, destino y requisitos visibles del formulario antes de adaptar el CV. Aplicar la compuerta, congelar la instantánea y marcar como postulada solo con evidencia de confirmación.
 
 ## Reglas principales
 
@@ -30,6 +30,7 @@ El detalle completo está en [`CLAUDE.md`](CLAUDE.md).
 | `docs/contexto_completo.md` | Diseño extenso: operaciones, autonomía, aprendizaje, entidades, riesgos |
 | `docs/onboarding.md` | Banco de preguntas del onboarding y operación "Actualizar perfil" |
 | `docs/decisiones.md` | Decisiones tomadas y descartadas |
+| [Prechequeo de carriles](.claude/skills/postular/prechequeo.md) | Formato del lote y pasos de revisión antes de delegar |
 | `docs/tracking/todos.md` | Plan secuencial por fases |
 | `docs/tracking/done.md` | Registro de lo completado |
 | `docs/investigacion_cv_ats.md` | Buenas prácticas de CV para ATS y reclutadores; documento vivo que actualiza la skill `investigar_cv` |
@@ -59,25 +60,35 @@ python -m agente0 postulacion crear < vacante.json   # registra una postulación
 python -m agente0 planilla sync        # agrega a `postulaciones.csv` las postulaciones confirmadas que falten, con el status «Postulado sin validar» (columnas `status` y `accionables` tras `empresa`); las filas existentes no se tocan; también accionables <id> (texto por stdin: lo que viene, con su enlace)
 python -m agente0 privacidad           # busca datos del usuario (RUT, correos, fechas, montos, nombre) en lo versionado y sale con error si los hay; un hook la corre antes de git commit y git push
 python -m agente0 respuestas listar   # respuestas tipo vigentes; también pendientes | ver | versiones | guardar | revisar
+python -m agente0 respuestas listar --indice  # ID, versión, tipo y autor de aprobación, sin textos
+python -m agente0 respuestas ver <id> --version <numero>  # texto literal de esa versión; usar solo si vigente es true
 python -m agente0 configuracion ver   # configuración vigente, con los valores iniciales de priorización; también editar (cambio parcial validado)
+python -m agente0 configuracion ver --seccion priorizacion  # un campo de primer nivel como autonomia, compuerta o busqueda
 python -m agente0 autonomia matriz 75  # qué se hace solo y qué se aprueba en un nivel; también evaluar <id> | aviso 100
 python -m agente0 simulacion < cambios.json   # qué vacantes cambiarían con una configuración hipotética ({"cambios": {...}}); no modifica nada
 python -m agente0 renta convertir < pedido.json   # pasa un líquido a bruto (factor guardado por país; el bruto de Chile sale en número cerrado, con `monto_exacto` a la vista) y/o a otra moneda (tasa); también factor ver | guardar
-python -m agente0 oportunidad listar  # vacantes potenciales; también registrar | ver | evaluar | estado | renta (tope observado en el formulario)
+python -m agente0 oportunidad listar  # todas las vacantes; también registrar | ver | evaluar | estado | renta (tope observado en el formulario)
+python -m agente0 oportunidad listar POTENCIAL --resumen  # ID, empresa, cargo, URL y estado; filtro de estado opcional
 python -m agente0 mercado listar       # rangos de sueldo por rol y seniority con su vigencia; también guardar | evaluar <id> (renta propuesta en número cerrado y cuadre)
 python -m agente0 ranking generar     # arma el Top con la lista anterior como base; también ultimo
+python -m agente0 ranking ultimo --compacto  # también generar --compacto; la copia guardada sigue completa
+python -m agente0 ranking revisar-descartes  # lista los descartes por la antigua regla de empresa sin reabrirlos
 python -m agente0 fuentes listar      # fuentes de búsqueda del usuario; también guardar | agregar
 python -m agente0 busqueda resumen    # última búsqueda por fuente; también consulta | vista | vistas | pendiente | cupo | conocida | terminos | terminos-guardar
+python -m agente0 busqueda conocida-lote < avisos.json  # lista de objetos con url o con empresa y cargo, o con los tres campos
 python -m agente0 getonboard listar    # avisos nuevos de Get on Board por su API, una línea cada uno; también leer <n>... | registrar (JSON por stdin)
 python -m agente0 chiletrabajos listar # avisos nuevos de Chiletrabajos para los términos guardados (unos minutos); también leer <n>... | registrar
 python -m agente0 himalayas listar     # avisos no listados de todo lo abierto a Chile en Himalayas, por su API (unos 12 minutos); también leer <n>... | registrar
 python -m agente0 takealuk listar      # avisos no listados de empleos en Chile en Take a Luk; también leer <n>... | registrar
 python -m agente0 carriles             # reparte el Top en carriles por portal (cupo del día, nivel, cola) para postular en paralelo con subagentes
+python -m agente0 carriles prechequeo  # revisa el plan local sin modificar estados
+python -m agente0 carriles prechequeo --rentas         # lote JSON por stdin, evalúa B24 sin aplicar
+python -m agente0 carriles prechequeo --observaciones  # lote con lecturas de hoy, solo las listas se delegan
 python -m agente0 resumen semanal      # lo enviado y lo pendiente desde la última revisión semanal; también revisado (horas de esfuerzo)
 python -m agente0 medicion ventanas    # contactos por hora y tasa de contacto por ventana de 4 semanas; también respuestas (tasa por versión)
 python -m agente0 recordatorio pendientes   # casos vencidos al abrir el menú (experiencia, cv_base, configuracion, terminos); también ultima <caso>
 python -m agente0 consumo 5            # gasto (USD de lista) de las últimas sesiones de Claude Code sobre el repo, por etapa y subagente
 python -m agente0 consumo procesos     # costo unitario por tipo de proceso, por postulación (portal y tamaño de formulario), por resultado visto y aviso leído en cada fuente de búsqueda, y del CV escrito por el agente principal
-python -m agente0 consumo envios       # B35: gasto del agente principal por envío confirmado, en sesiones limpias (parten con 80 k o menos) contra largas
+python -m agente0 consumo envios       # B44: confirmaciones con evidencia, tokens y USD por envío y sesión, y comparación B35
 python -m pytest                       # pruebas de integración
 ```

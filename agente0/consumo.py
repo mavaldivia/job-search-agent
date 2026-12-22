@@ -3,11 +3,13 @@
 import json
 import os
 import re
+from collections import Counter, defaultdict
+from collections.abc import Set
 from datetime import datetime
 from pathlib import Path
 from statistics import median
 
-from agente0 import busquedas
+from agente0 import busquedas, oportunidades, postulaciones
 from agente0.ids import normalizar
 
 SIN_ETAPA = "sin skill"
@@ -29,8 +31,17 @@ PROCESOS = (
     ("adaptar CV", r"CV adaptado|Adaptar CV"),
     ("preparar postulación", r"Carril|Preparar post|Reconocer"),
 )
-CONFIRMACION = re.compile(r"agente0 postulacion confirmar\s+\"?([a-z0-9-]{12,})")
-INICIO_POSTULACION = re.compile(r"/cv/|autonomia evaluar|postulacion crear|\"postular\"|\"adaptar_cv\"")
+PRECHEQUEO = re.compile(r"\bagente0\s+carriles\s+prechequeo\b(?:\s+(--[\w-]+))?")
+CONFIRMACION = re.compile(r"\bconfirmar(?:_envio)?\b")
+OPERACION = re.compile(
+    r"/cv/|/postulaciones/|autonomia evaluar|mercado evaluar|postulacion\b|confirmar_envio|adaptar_cv|postular"
+)
+IDENTIFICADOR = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)+")
+COMPARTIDO = "compartido"
+SIN_ATRIBUIR = "sin_atribuir"
+ESCALA_USD = 100_000_000
+MARGEN_CONFIRMACION_SEGUNDOS = 300
+MARGEN_CIERRE_SEGUNDOS = 60
 # CV adaptado por el propio agente principal: sus turnos se agrupan en tramos y cada tramo debe verificar un CV.
 MARCA_CV = re.compile(r'cv_ats\.tex|base_ats|agente0 cv verificar|"adaptar_cv"|/cv/[\w-]+/(auditoria|resumen)\.md')
 VERIFICACION_CV = re.compile(r"^Bash .*agente0 cv verificar", re.S)
@@ -73,6 +84,8 @@ def _lineas(archivo: Path):
 def _recorrer(archivo: Path, skills: set[str], etapa: str):
     """Devuelve los turnos y, por cada subagente lanzado, la etapa y el turno que lo lanzó."""
     turnos, lanzados, indice = [], {}, {}
+    comandos = {}
+    cierres_prechequeo = {}
     for linea in _lineas(archivo):
         mensaje = linea.get("message")
         if not isinstance(mensaje, dict):
@@ -92,8 +105,45 @@ def _recorrer(archivo: Path, skills: set[str], etapa: str):
                 indice[mensaje.get("id")] = len(turnos)
                 usd = costo(uso, mensaje.get("model"))
                 dia = _dia(linea["timestamp"]) if linea.get("timestamp") else None
-                turnos.append({"etapa": etapa, "usd": usd, "contexto": contexto, "usos": [], "dia": dia})
+                turnos.append(
+                    {
+                        "mensaje": mensaje["id"],
+                        "etapa": etapa,
+                        "usd": usd,
+                        "contexto": contexto,
+                        "usos": [],
+                        "confirmaciones": [],
+                        "dia": dia,
+                        "fecha": datetime.fromisoformat(linea["timestamp"]).astimezone() if dia else None,
+                        "tokens": {
+                            "entrada": uso.get("input_tokens", 0),
+                            "escritura_cache": uso.get("cache_creation_input_tokens", 0),
+                            "lectura_cache": uso.get("cache_read_input_tokens", 0),
+                            "salida": uso.get("output_tokens", 0),
+                        },
+                    }
+                )
         for bloque in contenido if isinstance(contenido, list) else []:
+            if bloque.get("type") == "tool_result" and not bloque.get("is_error"):
+                cierre = cierres_prechequeo.pop(bloque.get("tool_use_id"), None)
+                if cierre is not None:
+                    try:
+                        informe = json.loads(bloque.get("content", ""))
+                    except (TypeError, ValueError):
+                        informe = None
+                    if isinstance(informe, dict) and isinstance(informe.get("lanzamientos_evitados"), int):
+                        turnos[cierre]["evitados"] = informe["lanzamientos_evitados"]
+                comando = comandos.get(bloque.get("tool_use_id"))
+                if comando is not None:
+                    posicion, texto = comando
+                    resultado = str(bloque.get("content", ""))
+                    if "POSTULADO" in resultado:
+                        ids = re.findall(r'"id"\s*:\s*"([a-z0-9-]+)"', resultado)
+                        turnos[posicion]["usos"].extend(f"resultado confirmar {id_}" for id_ in ids)
+                        fecha = turnos[posicion]["fecha"]
+                        if linea.get("timestamp"):
+                            fecha = datetime.fromisoformat(linea["timestamp"]).astimezone()
+                        turnos[posicion]["confirmaciones"].append((fecha, " ".join(ids) or texto))
             if bloque.get("type") != "tool_use":
                 continue
             nombre, argumentos = bloque.get("name"), bloque.get("input", {})
@@ -101,10 +151,18 @@ def _recorrer(archivo: Path, skills: set[str], etapa: str):
             if posicion is not None:
                 texto = argumentos.get("command") or json.dumps(argumentos, ensure_ascii=False)
                 turnos[posicion]["usos"].append(f"{nombre} {texto}")
+                if nombre == "Bash" and (marca := PRECHEQUEO.search(texto)):
+                    if marca[1] is None:
+                        turnos[posicion]["inicio_prechequeo"] = True
+                    elif marca[1] == "--observaciones":
+                        cierres_prechequeo[bloque["id"]] = posicion
+                if nombre == "Bash" and CONFIRMACION.search(texto):
+                    comandos[bloque["id"]] = (posicion, texto)
+                    turnos[posicion]["confirmaciones"].append((turnos[posicion]["fecha"], texto))
             if nombre == "Skill" and argumentos.get("skill") in skills:
                 etapa = argumentos["skill"]
             elif nombre in ("Agent", "Task"):
-                lanzados[bloque["id"]] = (etapa, posicion)
+                lanzados[bloque["id"]] = (etapa, posicion, argumentos.get("prompt", ""))
     return turnos, lanzados
 
 
@@ -114,10 +172,15 @@ def _leer_sesion(archivo: Path, skills: set[str]):
     for hijo in sorted((archivo.with_suffix("") / "subagents").glob("agent-*.jsonl")):
         meta_archivo = hijo.with_suffix(".meta.json")
         meta = json.loads(meta_archivo.read_text(encoding="utf-8")) if meta_archivo.exists() else {}
-        etapa, posicion = lanzados.get(meta.get("toolUseId"), (SIN_ETAPA, None))
+        etapa, posicion, prompt = lanzados.get(meta.get("toolUseId"), (SIN_ETAPA, None, ""))
         propios, _ = _recorrer(hijo, skills, etapa)
         if propios:
-            datos = {"descripcion": meta.get("description", hijo.stem), "etapa": etapa, "turno": posicion}
+            datos = {
+                "descripcion": meta.get("description", hijo.stem),
+                "etapa": etapa,
+                "turno": posicion,
+                "prompt": prompt,
+            }
             marcas = [datetime.fromisoformat(f) for linea in _lineas(hijo) if (f := linea.get("timestamp"))]
             datos |= {"inicio": min(marcas, default=None), "fin": max(marcas, default=None)}
             subagentes.append({**datos, "turnos": propios, "usd": _total(propios)})
@@ -170,10 +233,10 @@ def resumir_sesion(archivo: Path, skills: set[str]) -> dict | None:
     }
 
 
-def _sesiones(repo: Path) -> tuple[list[Path], set[str]]:
+def _sesiones(repo: Path, permitir_vacio: bool = False) -> tuple[list[Path], set[str]]:
     carpeta = carpeta_transcripts(repo)
     archivos = sorted(carpeta.glob("*.jsonl"), key=lambda a: a.stat().st_mtime, reverse=True)
-    if not archivos:
+    if not archivos and not permitir_vacio:
         raise ValueError(f"no hay transcripts en {carpeta}")
     bases = (repo / ".claude", Path.home() / ".claude")
     return archivos, {s.parent.name for base in bases for s in base.glob("skills/*/SKILL.md")}
@@ -192,41 +255,173 @@ def ultimas_sesiones(repo: Path, cantidad: int = 1) -> list[dict]:
     return sesiones[::-1]
 
 
-def _postulaciones(turnos: list, subagentes: list, datos: Path):
-    """Por cada envío confirmado: portal, preguntas del formulario y gasto desde que se empezó la vacante."""
-    corte = 0
-    for i, turno in enumerate(turnos):
-        for uso in turno["usos"]:
-            confirmado = CONFIRMACION.search(uso)
-            if not confirmado:
+def _confirmaciones(datos: Path) -> dict:
+    """La transición a POSTULADO fija el intento. Los comandos del chat no prueban un envío."""
+    confirmadas = {}
+    for archivo in datos.glob("postulaciones/*/eventos.jsonl"):
+        id_ = archivo.parent.name
+        intento = 0
+        for evento in postulaciones.eventos_de(datos, id_):
+            if evento.tipo != "CAMBIO_ESTADO":
                 continue
-            id_ = confirmado[1]
-            envios = sorted((datos / "postulaciones" / id_ / "instantanea").glob("*/envio.json"))
-            if not envios:
+            if evento.estado == "ENVIO_INTENTADO":
+                intento += 1
+            if evento.estado != "POSTULADO" or not intento:
                 continue
-            inicio = next(
-                (
-                    j
-                    for j in range(corte, i + 1)
-                    if any(id_ in u and INICIO_POSTULACION.search(u) for u in turnos[j]["usos"])
-                ),
-                i,
-            )
-            envio = json.loads(envios[-1].read_text(encoding="utf-8"))
-            tramo = turnos[inicio : i + 1]
-            hijos = sum(s["usd"] for s in subagentes if s["turno"] is not None and inicio <= s["turno"] <= i)
-            yield {
-                "portal": envio.get("portal") or "sin portal",
-                "preguntas": len(envio.get("respuestas", [])),
-                "gasto": _total(tramo) + hijos,
-                "principal": _total(tramo),
-                "subagentes": hijos,
-                "turnos": len(tramo),
-                "contexto_inicial": tramo[0]["contexto"],
-                "contexto_medio": sum(t["contexto"] for t in tramo) / len(tramo),
-                "dia": tramo[0]["dia"],
+            carpeta = archivo.parent / "instantanea" / f"{intento:03d}"
+            evidencia = carpeta / "evidencia.json"
+            if not evidencia.is_file() or not (carpeta / "envio.json").is_file():
+                continue
+            prueba = postulaciones.Evidencia.model_validate_json(evidencia.read_text(encoding="utf-8"))
+            envio = postulaciones.instantanea(datos, id_, intento)
+            fuentes = []
+            if (datos / "oportunidades" / id_ / "oportunidad.json").is_file():
+                fuentes = [fuente.nombre for fuente in oportunidades.cargar(datos, id_).fuentes]
+            confirmadas[id_] = {
+                "fecha": evento.fecha.astimezone(),
+                "intento": intento,
+                "evidencia": prueba.tipo,
+                "portal": envio.portal or "sin portal",
+                "fuentes": fuentes,
+                "preguntas": len(envio.respuestas),
             }
-            corte = i + 1
+            break
+    return confirmadas
+
+
+def _consumo(contador: Counter) -> dict:
+    return {
+        "usd": contador["costo"] / ESCALA_USD,
+        "tokens": {campo: contador[campo] for campo in ("entrada", "escritura_cache", "lectura_cache", "salida")},
+    }
+
+
+def _referencias(texto: str, conocidas: Set[str]) -> set[str]:
+    return {nombre for nombre in IDENTIFICADOR.findall(texto) if nombre in conocidas}
+
+
+def _destinos(turnos: list, conocidas: set[str]) -> list[set[str]]:
+    """Rellena huecos breves solo si ambos extremos son de la misma oportunidad."""
+    destinos = []
+    anterior = None
+    for posicion, turno in enumerate(turnos):
+        ids = set()
+        for uso in turno["usos"]:
+            if uso.startswith(("Agent ", "Task ", "resultado ")) or OPERACION.search(uso):
+                ids.update(_referencias(uso, conocidas))
+        destinos.append(ids)
+        if not ids:
+            continue
+        if anterior is not None and posicion - anterior <= TURNOS_DE_HUECO and ids == destinos[anterior] and len(ids) == 1:
+            for intermedio in range(anterior + 1, posicion):
+                destinos[intermedio] = ids
+        anterior = posicion
+    return destinos
+
+
+class _Atribucion:
+    """Acumula cada turno una vez y conserva por separado la confirmación y su costo observable."""
+
+    def __init__(self, datos: Path):
+        self.confirmadas = _confirmaciones(datos)
+        self.conocidas = {ruta.parent.name for ruta in datos.glob("oportunidades/*/oportunidad.json")}
+        self.conocidas.update(ruta.parent.name for ruta in datos.glob("postulaciones/*/eventos.jsonl"))
+        self.costos = defaultdict(lambda: defaultdict(Counter))
+        self.corridas = {}
+        self.origen = {}
+        self.contextos = defaultdict(list)
+        self.limpias = {}
+        self.vistos = {}
+
+    def _ubicar_confirmaciones(self, sesion: str, turno: dict, agente: str) -> None:
+        for fecha, texto in turno["confirmaciones"]:
+            if not fecha:
+                continue
+            for id_ in _referencias(texto, self.confirmadas.keys()):
+                distancia = abs((self.confirmadas[id_]["fecha"] - fecha).total_seconds())
+                if distancia <= MARGEN_CONFIRMACION_SEGUNDOS:
+                    candidato = (distancia, sesion, agente)
+                    self.origen[id_] = min(candidato, self.origen.get(id_, candidato))
+
+    def registrar(self, sesion: str, turnos: list, subagentes: list) -> None:
+        grupos = {"atribuido": Counter(), COMPARTIDO: Counter(), SIN_ATRIBUIR: Counter()}
+        destinos = _destinos(turnos, self.conocidas)
+
+        def sumar(turno: dict, ids: set[str], agente: str) -> None:
+            clave = (agente, turno["mensaje"], turno["fecha"], turno["usd"], hash(tuple(turno["usos"])))
+            if self.vistos.setdefault(clave, sesion) != sesion:
+                return
+            self._ubicar_confirmaciones(sesion, turno, agente)
+            gasto = Counter(turno["tokens"], costo=round(turno["usd"] * ESCALA_USD))
+            if len(ids) > 1 or COMPARTIDO in ids:
+                grupos[COMPARTIDO].update(gasto)
+                return
+            id_ = next(iter(ids), None)
+            if id_ not in self.confirmadas or not turno["fecha"]:
+                grupos[SIN_ATRIBUIR].update(gasto)
+                return
+            diferencia = (self.confirmadas[id_]["fecha"] - turno["fecha"]).total_seconds()
+            if diferencia < -MARGEN_CIERRE_SEGUNDOS:
+                grupos[SIN_ATRIBUIR].update(gasto)
+                return
+            grupos["atribuido"].update(gasto)
+            cuenta = self.costos[id_][sesion]
+            cuenta.update(gasto)
+            cuenta[agente] += gasto["costo"]
+            if agente == "principal":
+                self.contextos[id_, sesion].append(turno["contexto"])
+                self.limpias.setdefault(sesion, turno["contexto"] <= CONTEXTO_LIMPIO)
+
+        for hijo in subagentes:
+            proceso = _proceso(hijo["descripcion"])
+            if proceso in (PROCESOS[0][0], PROCESOS[1][0]):
+                for turno in hijo["turnos"]:
+                    sumar(turno, {COMPARTIDO}, "subagentes")
+                continue
+            ids = _referencias(hijo["prompt"] + " " + hijo["descripcion"], self.conocidas)
+            if len(ids) == 1 and proceso in ("preparar postulación", "adaptar CV", "revisar CV"):
+                for turno in hijo["turnos"]:
+                    sumar(turno, ids, "subagentes")
+                continue
+            propios = _destinos(hijo["turnos"], self.conocidas)
+            ids.update(set().union(*propios))
+            if not ids and hijo["turno"] is not None and proceso != "otros":
+                ids = destinos[hijo["turno"]]
+            for turno, referencias in zip(hijo["turnos"], propios):
+                sumar(turno, referencias or ids, "subagentes")
+
+        for turno, ids in zip(turnos, destinos):
+            sumar(turno, ids, "principal")
+        total = sum(grupos.values(), Counter())
+        self.corridas[sesion] = {nombre: _consumo(grupo) for nombre, grupo in grupos.items()}
+        self.corridas[sesion]["total"] = _consumo(total)
+
+    def envios(self) -> list[dict]:
+        filas = []
+        for id_, confirmada in sorted(self.confirmadas.items(), key=lambda par: par[1]["fecha"]):
+            fecha = confirmada["fecha"]
+            partes = self.costos[id_]
+            total = sum(partes.values(), Counter())
+            _, sesion, origen = self.origen.get(id_, (None, None, None))
+            contextos = self.contextos[id_, sesion]
+            comparable = origen == "principal" and len(partes) == 1 and bool(contextos)
+            filas.append({
+                **confirmada,
+                "fecha": fecha.isoformat(),
+                "dia": fecha.date().isoformat(),
+                "id": id_,
+                "sesion": sesion,
+                "confirmacion_en": origen,
+                "limpia": self.limpias[sesion] if comparable else None,
+                "contexto_inicial_k": round(contextos[0] / 1000) if contextos else None,
+                "contexto_medio_k": round(sum(contextos) / len(contextos) / 1000) if contextos else None,
+                "turnos": len(contextos),
+                "principal_usd": total["principal"] / ESCALA_USD if partes else None,
+                "subagentes_usd": total["subagentes"] / ESCALA_USD if partes else None,
+                "consumo": _consumo(total) if partes else None,
+                "por_corrida": {clave: _consumo(parte) for clave, parte in partes.items()},
+            })
+        return filas
 
 
 def _proceso(descripcion: str) -> str:
@@ -324,19 +519,47 @@ def _estadistica(grupos: dict) -> dict:
     }
 
 
+def _prechequeos(turnos: list):
+    """Tramos del principal entre la apertura y el informe final. Excluir cortes y cambios de operación."""
+    inicio = None
+    for i, turno in enumerate(turnos):
+        if turno.get("inicio_prechequeo"):
+            inicio = i
+        if inicio is None:
+            continue
+        if turno["etapa"] != turnos[inicio]["etapa"]:
+            inicio = None
+        elif "evitados" in turno:
+            yield turnos[inicio : i + 1], turno["evitados"]
+            inicio = None
+
+
 def por_proceso(repo: Path, datos: Path | None = None) -> dict:
     """Costo unitario de cada tipo de proceso en todo el historial. Las postulaciones, el CV hecho en el agente
     principal y el cruce con el registro de búsquedas piden los datos del usuario."""
-    archivos, skills = _sesiones(repo)
+    archivos, skills = _sesiones(repo, permitir_vacio=datos is not None)
+    atribucion = _Atribucion(datos) if datos else None
     procesos, portales, tamanos, etapas = {}, {}, {}, {}
+    contextos = defaultdict(list)
+    gasto_previo = Counter()
+    lotes = evitados = 0
     consultas = busquedas.consultas(datos) if datos else []
     dias_con_cv = _dias_con_cv(datos) if datos else {}
     fuentes, cvs, sin_registro = {}, [], []
     for archivo in archivos:
         turnos, subagentes = _leer_sesion(archivo, skills)
         _sumar_etapas(etapas, turnos, subagentes)
+        for tramo, descartes in _prechequeos(turnos):
+            lotes += 1
+            evitados += descartes
+            for turno in tramo:
+                gasto_previo.update(turno["tokens"])
+                gasto_previo["costo"] += round(turno["usd"] * ESCALA_USD)
+                gasto_previo["turnos"] += 1
         for hijo in subagentes:
-            procesos.setdefault(_proceso(hijo["descripcion"]), []).append(hijo["usd"])
+            proceso = _proceso(hijo["descripcion"])
+            procesos.setdefault(proceso, []).append(hijo["usd"])
+            contextos[proceso].append(hijo["turnos"][0]["contexto"])
         buscadores = [s for s in subagentes if _proceso(s["descripcion"]) == PROCESOS[0][0]]
         for hijo, nombradas, propias in _consultas_por_subagente(buscadores, consultas) if datos else ():
             if not nombradas:
@@ -350,16 +573,32 @@ def por_proceso(repo: Path, datos: Path | None = None) -> dict:
             grupo["vistas"] += sum(c.vistas for c in propias)
             grupo["lecturas"] += sum(c.lecturas for c in propias)
         cvs += _cv_en_principal(turnos, subagentes, dias_con_cv)
-        for envio in _postulaciones(turnos, subagentes, datos) if datos else ():
-            preguntas = envio["preguntas"]
-            tamano = "sin preguntas" if not preguntas else "1 a 5" if preguntas <= 5 else "6 o más"
-            portales.setdefault(envio["portal"], []).append(envio["gasto"])
-            tamanos.setdefault(tamano, []).append(envio["gasto"])
+        if atribucion:
+            atribucion.registrar(archivo.stem, turnos, subagentes)
+    envios = atribucion.envios() if atribucion else []
+    for envio in envios:
+        if envio["consumo"] is None:
+            continue
+        preguntas = envio["preguntas"]
+        tamano = "sin preguntas" if not preguntas else "1 a 5" if preguntas <= 5 else "6 o más"
+        portales.setdefault(envio["portal"], []).append(envio["consumo"]["usd"])
+        tamanos.setdefault(tamano, []).append(envio["consumo"]["usd"])
     return {
-        "subagentes": _estadistica(procesos),
+        "prechequeo": {
+            "lotes": lotes,
+            "lanzamientos_evitados": evitados,
+            "turnos": gasto_previo["turnos"],
+            **_consumo(gasto_previo),
+        },
+        "subagentes": {
+            nombre: {**fila, "contexto_inicial_mediana": median(contextos[nombre])}
+            for nombre, fila in _estadistica(procesos).items()
+        },
         "cv_en_agente_principal": _estadistica({"adaptar CV (1 vacante)": cvs} if cvs else {}),
         "busqueda_por_fuente": _rendimiento(fuentes),
         "busqueda_sin_registro": {"subagentes": len(sin_registro), "usd": round(sum(sin_registro), 2)},
+        "confirmados": len(envios) if datos else None,
+        "sin_consumo_atribuible": sum(envio["consumo"] is None for envio in envios) if datos else None,
         "postulacion_por_portal": _estadistica(portales),
         "postulacion_por_preguntas": _estadistica(tamanos),
         "etapas_usd": _ordenar(etapas),
@@ -384,33 +623,20 @@ def _ahorro(base: dict, limpia: dict, campo: str) -> float | None:
 
 
 def por_envios(repo: Path, datos: Path) -> dict:
-    """B35: gasto del agente principal por envío confirmado, en sesiones limpias contra largas. Una sesión es
-    limpia si su primera postulación parte con CONTEXTO_LIMPIO o menos; todos sus envíos cuentan en ese grupo."""
-    archivos, skills = _sesiones(repo)
-    envios = []
+    """B44: todos los envíos con evidencia. B35 compara únicamente los del principal en una sola sesión."""
+    archivos, skills = _sesiones(repo, permitir_vacio=True)
+    atribucion = _Atribucion(datos)
     for archivo in archivos:
-        turnos, subagentes = _leer_sesion(archivo, skills)
-        sesion = list(_postulaciones(turnos, subagentes, datos))
-        limpia = bool(sesion) and sesion[0]["contexto_inicial"] <= CONTEXTO_LIMPIO
-        envios += [
-            {
-                "dia": e["dia"],
-                "sesion": archivo.stem[:8],
-                "limpia": limpia,
-                "contexto_inicial_k": round(e["contexto_inicial"] / 1000),
-                "contexto_medio_k": round(e["contexto_medio"] / 1000),
-                "turnos": e["turnos"],
-                "principal_usd": round(e["principal"], 2),
-                "subagentes_usd": round(e["subagentes"], 2),
-            }
-            for e in sesion
-        ]
-    base = _grupo_envios([e for e in envios if not e["limpia"]])
-    limpia = _grupo_envios([e for e in envios if e["limpia"]])
+        atribucion.registrar(archivo.stem, *_leer_sesion(archivo, skills))
+    envios = atribucion.envios()
+    base = _grupo_envios([envio for envio in envios if envio["limpia"] is False])
+    limpia = _grupo_envios([envio for envio in envios if envio["limpia"] is True])
     por_envio = _ahorro(base, limpia, "principal_usd_mediana")
     por_turno = _ahorro(base, limpia, "usd_por_turno_mediana")
     if limpia["n"] < ENVIOS_LIMPIOS_MINIMOS:
         veredicto = f"sin conclusión: {limpia['n']} de {ENVIOS_LIMPIOS_MINIMOS} envíos limpios"
+    elif not base["n"]:
+        veredicto = "sin conclusión: sin envíos en sesiones largas"
     elif max(por_envio or 0, por_turno or 0) >= AHORRO_MINIMO:
         veredicto = "rinde"
     else:
@@ -424,5 +650,8 @@ def por_envios(repo: Path, datos: Path) -> dict:
         "ahorro_por_envio": por_envio,
         "ahorro_por_turno": por_turno,
         "veredicto": veredicto,
-        "envios": sorted(envios, key=lambda e: e["dia"] or ""),
+        "confirmados": len(envios),
+        "sin_consumo_atribuible": sum(envio["consumo"] is None for envio in envios),
+        "envios": envios,
+        "corridas": atribucion.corridas,
     }

@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from agente0 import fuentes
+from agente0 import fuentes, postulaciones
 from agente0.datos import ENV_VAR, REPO, crear_estructura
 from agente0.esquemas import FILTROS_EXCLUYENTES
 from agente0.oportunidades import cambiar_estado, cargar
@@ -50,6 +50,20 @@ def test_simular_no_escribe_nada_ni_cambia_estados(raiz):
 
     assert archivos(raiz) == antes
     assert cargar(raiz, id_).estado == "POTENCIAL"
+
+
+def test_la_simulacion_distingue_la_preferencia_al_75_del_tope_en_todo_nivel(raiz):
+    configurar(raiz, 75)
+    candidata = vacante(raiz, 1, **EN_BAJO)
+    postulaciones.crear(raiz, "ACME", "Primera", "https://portal.example.com/2")
+    segunda = fila(simular(raiz, {"autonomia": 100}), candidata)
+    assert (segunda.actual.destino, segunda.hipotetica.destino) == ("cola", "auto")
+
+    postulaciones.crear(raiz, "Acme", "Segunda", "https://portal.example.com/3")
+    tercera = fila(simular(raiz, {"autonomia": 100}), candidata)
+    assert tercera.actual.destino == tercera.hipotetica.destino == "fuera"
+    assert tercera.actual.posicion is None
+    assert "tope_por_empresa" in tercera.actual.motivos[0]
 
 
 def test_bajar_el_umbral_pasa_una_vacante_de_la_cola_al_auto_envio(raiz):

@@ -2,6 +2,60 @@
 
 En USD a precio de lista por modelo (no es lo que descuenta el plan; sirve para comparar). Se mide con `python -m agente0 consumo [N]` (sesiones) y `python -m agente0 consumo procesos` (por tipo).
 
+## Instrucciones por etapa (B46)
+
+El 21 de diciembre de 2026 se compararon los archivos locales inmediatamente antes y después de la división, incluidos los cambios de B45. Se sumaron los tokens de cada archivo leído una vez con `tiktoken` y `cl100k_base`. Se incluyó `CLAUDE.md` en ambas rutas. Las filas son acumuladas e independientes.
+
+| Instrucciones de la tarea | Antes | Después | Reducción |
+|---|---:|---:|---:|
+| Inicio de búsqueda | 9.383 | 4.061 | 56,7 % |
+| Búsqueda por código con puntuación | 9.383 | 5.441 | 42,0 % |
+| Búsqueda por navegador con puntuación, sin guía adicional | 9.383 | 6.381 | 32,0 % |
+| Coordinación de búsqueda y ranking | 9.383 | 5.545 | 40,9 % |
+| Inicio de preparación delegada en Indeed | 12.846 | 5.786 | 55,0 % |
+| Preparación detenida por renta | 12.846 | 7.499 | 41,6 % |
+| Preparación detenida en el formulario antes del CV | 12.846 | 9.329 | 27,4 % |
+| Preparación completa con CV y sin conversión de renta | 15.265 | 14.411 | 5,6 % |
+
+En postulación se contaron la entrada y las instrucciones del subagente. Antes se leía también la guía del portal al iniciar. Ahora se añade al llegar al navegador. Se contó el cuadre de mercado completo incluso si el principal podía aportarlo. Solo la última fila incluye la guía de adaptación, el formulario y el cierre. La prueba de rutas comprueba la disponibilidad de las guías y el orden de las operaciones de envío.
+
+Son estimaciones de instrucciones. El consumo total depende también del modelo, perfil, herramientas, caché, navegación y respuestas. En `consumo procesos`, la línea base histórica previa al cambio dio una mediana de 29.376 tokens iniciales y USD 0,85 por búsqueda de una fuente (190 tareas), y 24.728 tokens iniciales y USD 0,75 por preparación (161 tareas). La lectura inicial incluye la caché. Comparar futuras tareas del mismo tipo y dificultad antes de atribuir ahorro a B46.
+
+## Prechequeo de carriles (B47)
+
+El [procedimiento y formato del lote](../../.claude/skills/postular/prechequeo.md) separa la revisión local, el cuadre y las observaciones del navegador. El agente principal aporta la evidencia. El CLI no navega ni modifica datos.
+
+Prueba local con cinco vacantes ficticias en dos portales. Una quedó lista, una cerrada, una con destino inaccesible, una pendiente de aceptar términos y una con una pregunta obligatoria sin respuesta. Se evitaron cuatro de cinco lanzamientos previstos en ese lote. Las tres pasadas sumaron 727 tokens de JSON de entrada y 821 de salida con el mismo estimador de B46. Se excluyeron instrucciones, navegación, inicio de Python y turnos del modelo. La prueba de solo lectura compara los archivos privados de prueba antes y después.
+
+- `lanzamientos_evitados` compara las candidatas nuevas del plan con las que salieron listas o incompletas. Excluye esperas ya previstas por cupo, preparadas y casos sin carril. Una revisión incompleta no acredita ahorro. Un bloqueo puede resolverse en otro lote.
+- `consumo procesos` mide turnos, tokens y USD de lista del principal desde `carriles prechequeo` hasta el comando con `--observaciones` que devuelve un informe válido, ambos incluidos. La lectura posterior del resultado queda fuera. Usar un par por lote y evitar mezclar otras tareas en ese intervalo. La cifra forma parte del gasto del principal. No sumarla otra vez al total.
+- Se probó la medición con transcripciones ficticias, incluidos cortes y errores. Al implementar el cambio aún no había lotes reales medidos. El ahorro neto deberá contrastarse con la cobertura y los envíos confirmados de corridas comparables.
+
+## Vistas compactas del CLI (B45)
+
+Comparación local del 21 de diciembre de 2026 sobre los mismos registros. Se midió la salida UTF-8 de cada comando, incluido el salto de línea final. Los tokens se estimaron con `tiktoken` y `cl100k_base` como referencia reproducible. Claude puede contar distinto. Las cifras excluyen las consultas de detalle y el resto de la conversación.
+
+| Comando y opción añadida | Bytes completos | Bytes compactos | Tokens completos | Tokens compactos | Reducción de tokens |
+|---|---:|---:|---:|---:|---:|
+| `oportunidad listar --resumen` | 1.036.777 | 72.991 | 298.881 | 21.343 | 92,9 % |
+| `respuestas listar --indice` | 51.163 | 6.184 | 15.191 | 1.880 | 87,6 % |
+| `ranking ultimo --compacto` | 27.421 | 16.812 | 8.400 | 4.921 | 41,4 % |
+| `configuracion ver --seccion priorizacion` | 2.433 | 544 | 852 | 184 | 78,4 % |
+| `configuracion ver --seccion autonomia` | 2.433 | 17 | 852 | 7 | 99,2 % |
+
+`busqueda conocida-lote` devolvió las mismas 40 respuestas que las consultas individuales, en el mismo orden. La muestra incluyó enlaces conocidos de oportunidades y vistas, coincidencias por empresa y cargo, y enlaces nuevos. Se leen una sola vez las oportunidades y, cuando hace falta, las vistas. Un resultado `null` indica un aviso nuevo. Una coincidencia por `empresa_y_cargo` requiere revisión antes de tratarla como duplicado.
+
+## Consumo por envío confirmado (B44)
+
+`python -m agente0 consumo envios` cuenta una vez cada oportunidad cuyo evento de transición a `POSTULADO` tiene `envio.json` y `evidencia.json` en la instantánea del intento correspondiente. Incluye registros manuales y procesos que luego finalizaron. La fecha es la de confirmación registrada. `fuentes` indica dónde se descubrió la vacante y `portal` dónde se postuló.
+
+- Una corrida corresponde a una sesión del agente principal con sus subagentes. Si se retoma en otra sesión, `por_corrida` reúne las contribuciones de ambas en un envío. `confirmacion_en` identifica quién registró la confirmación, que puede ser distinto de quien hizo clic. La asociación requiere el ID y un comando o resultado a cinco minutos o menos del evento.
+- Los costos por vacante son estimaciones. Se usan las referencias a IDs en las herramientas y el encargo de cada subagente. Se incluyen turnos intermedios entre referencias iguales separadas por hasta tres turnos y hasta un minuto de cierre tras confirmar. Si no hay consumo atribuible, `consumo` queda en `null` y el envío se excluye de las medianas de costo de `consumo procesos`.
+- En `corridas`, `atribuido` suma el trabajo asociado a envíos confirmados. `compartido` agrupa búsqueda, investigación de sueldos y trabajo con varios IDs. `sin_atribuir` incluye preparaciones sin envío y turnos sin vínculo claro. Los tres suman el total en USD y en cada tipo de token. Evitar sumar otra vez los totales de `envios`.
+- La comparación de sesiones limpias y largas (B35) se limita a confirmaciones del principal con turnos propios atribuibles en una sola sesión. Las demás tienen `limpia: null`. Los resultados históricos de B35 usaban otra atribución.
+
+Validación del 21 de diciembre de 2026. Se contrastaron los IDs con las postulaciones confirmadas y se verificó el total de tokens de entrada y USD en 80 sesiones. Los casos de prueba cubren reintentos, trabajo simultáneo, confirmación en lote, reanudación y registros sin transcript. El detalle por oportunidad se consulta solo en los datos privados.
+
 ## Costo por proceso (historial hasta el 25 nov)
 
 | Proceso | Unidad | USD: mediana (rango) |
@@ -97,3 +151,4 @@ Navegador y web, USD estimados en 30 días (mediana de las últimas 3 corridas p
 | 17 dic (/postular100) | búsqueda en las fuentes con subagentes y 8 preparaciones (2 Chiletrabajos/Himalayas enviadas y confirmadas, 1 Take a Luk, 1 Himalayas y 1 LinkedIn preparadas, 1 LinkedIn detenida en «Education», 1 Himalayas detenida por falta de rango de renta, 3 LinkedIn/BNE sin lanzar por login o cuenta); 2 revisores; 3 subagentes cortados por el límite de uso y reanudados | ~26,1 en la sesión al registrar (subagentes ~21,2 en 17; principal ~4,9, contexto inicial 40 k, máx 166 k) | lo más caro: la búsqueda en LinkedIn (~3,5, 107 turnos) y la preparación de EPAM (~3,5, 167 turnos por un ATS de 7 pasos con autofill que pisa campos). El revisor lanzado antes del envío (EPAM y Blue Orange) encontró una atribución mal puesta en una carta escrita sola a 100 %. Aplicado: lecciones en `portales/`. Propuesta, sin aplicar: lanzar el revisor antes del envío y no después, y correr `mercado evaluar` en el pre-chequeo del principal para no lanzar un subagente donde no hay rango de renta |
 | 20 dic (/postula_sin_buscar100) | 9 preparaciones sobre el Top del 17 dic (LinkedIn, Himalayas, BNE y un SuccessFactors corporativo): 1 envío confirmado por subagente (BNE), 1 enviado por el principal tras la aprobación del usuario (BNE, cargo bajo la preferencia de seniority), 1 descartada por el usuario tras dejar el perfil del portal lleno (herramienta obligatoria sin evidencia), 1 detenida en «Education», 1 en la privacidad del ATS, 1 sin ATS que cargara, 1 cerrada y 1 detenida por «Grupos de empleo» de BNE | 11,34 en la sesión (subagentes 6,84 en 9; principal 4,5, contexto inicial 41 k, máx 166 k, 157 turnos) | lo más caro: las dos preparaciones del SuccessFactors (~1,2 y ~0,85, 73 turnos) para una vacante que el usuario descartó por una pregunta obligatoria de herramientas que se veía al final del formulario. Aplicado: lecciones en `portales/` (pre-chequeo de destino en LinkedIn, ficha y ATS en Himalayas, SuccessFactors, «Grupos de empleo» y confirmación en BNE). Propuesta, sin aplicar: antes de llenar el perfil en un portal corporativo, leer las preguntas obligatorias de herramientas y pedir al usuario el nivel de cada una |
 | 21 dic (/postular100) | búsqueda en 13 fuentes con un subagente cada una y ~15 preparaciones; 8 envíos confirmados (3 enviados a mano por el usuario en LinkedIn e Indeed, 3 por subagentes y 2 por el principal con el visto bueno del usuario); el resto quedó preparada o pendiente de login, términos, RUT o respuestas sin evidencia | ~57,9 en la sesión (subagentes ~49,1 en 35; principal ~8,8 con 261 turnos, contexto inicial 46 k, máx 166 k) | lo más caro: la búsqueda en LinkedIn (~5,5, 239 turnos) y en Laborum y Trabajando.com (~5,3), y la preparación de un portal corporativo cuya sesión expiró mientras esperaba tres respuestas del usuario (el formulario completo se perdió y hubo que repetirlo). Aplicado: lecciones en `portales/` (resolver las respuestas sin evidencia antes de abrir un formulario con sesión que expira; envío a mano del usuario y verificación en LinkedIn e Indeed; envío de Computrabajo que redirige sin confirmar). Propuesta, sin aplicar: en portales con sesión que expira, que el principal junte las preguntas del formulario y las pregunte al usuario antes de lanzar el subagente |
+| 22 dic (/todos, B42) | cola de pendientes de a una vacante, todo en el principal y sin subagentes, con aprobación del usuario en cada paso | sin medir (sesión larga, compactada) | lo más caro: recorrer los formularios con capturas y clics sueltos. Aplicado: lecciones en `portales/`; rellenar los campos con una sola llamada de JS y agrupar clic, espera y captura |

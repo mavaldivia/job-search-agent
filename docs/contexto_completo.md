@@ -103,7 +103,7 @@ Catálogo (D5, 2026-11-15; detalle en `decisiones.md`):
 - Empleo potencial: `POTENCIAL`, `EN_POSTULACION`, `CERRADO`, `DESCARTADO` (con motivo).
 - Postulación: `PREPARADA` → `ENVIO_INTENTADO` → `POSTULADO` → `EN_PROCESO` (campo `etapa`) → `FINALIZADA` (campo `resultado`).
 - Eventos tipados: `PRIMER_CONTACTO_ENTREVISTA`, `ENTREVISTA_REALIZADA`, `NUEVA_ETAPA`, `OFERTA_RECIBIDA`, `RECHAZO`, `RETIRO`, `CIERRE_POR_SILENCIO`.
-- Sin retrocesos, salvo corrección registrada por el usuario; `ENVIO_INTENTADO` → `PREPARADA` solo si el envío falló sin enviarse.
+- Sin retrocesos, salvo corrección registrada por el usuario; `ENVIO_INTENTADO` → `PREPARADA` solo si el envío falló sin enviarse; `PREPARADA` → `FINALIZADA` solo como `retirada`, sin envío (2026-12-22).
 - Una oportunidad termina cuando el empleo pasa a `CERRADO` o `DESCARTADO`, o la postulación llega a `FINALIZADA`. El agente puede proponer cerrar por silencio, nunca cierra solo.
 
 **Implementado en B9** (`agente0/postulaciones.py`, CLI `postulacion evento | recompensar | finalizar` y la skill `actualizar_estado`; ver `decisiones.md`): el aviso de primer contacto cambia el estado y crea un solo evento `RECOMPENSA` con el intento confirmado y las respuestas realmente enviadas (ID y versión); repetir el aviso o reprocesar no duplica el premio.

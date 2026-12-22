@@ -17,7 +17,7 @@ Alcance: la biblioteca de respuestas tipo. Sin acciones externas ni navegador. N
 - Todo pasa por el CLI, que valida y no deja pisar versiones:
 
 ```bash
-python -m agente0 respuestas listar | pendientes
+python -m agente0 respuestas listar --indice | pendientes
 python -m agente0 respuestas ver <categoria> [<variante>]
 python -m agente0 respuestas versiones <categoria> [<variante>]
 python -m agente0 respuestas guardar <<'EOF'
@@ -31,7 +31,7 @@ EOF
 ## 0. Preparación
 
 1. Comprobar que `AGENTE0_DATOS` existe y que `respuestas/` tiene contenido. Si está vacía, decirlo y ofrecer crear la primera categoría (§4).
-2. Correr `respuestas listar` y `respuestas pendientes`. Leer `perfil/perfil.md` e `intereses.md` (I1) para contrastar y para conocer las familias.
+2. Correr `respuestas listar --indice` y `respuestas pendientes`. Leer `perfil/perfil.md` e `intereses.md` (I1) para contrastar y para conocer las familias.
 
 ## 1. Entrada
 

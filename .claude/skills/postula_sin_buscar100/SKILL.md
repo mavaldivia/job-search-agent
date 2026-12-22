@@ -7,27 +7,27 @@ description: Corrida de Agente0 con autonomía 100 % solo mientras dura, que pos
 
 Variante de `postular100` sin el paso de búsqueda. Diseño: D12 y la decisión del 2026-12-04 en `docs/decisiones.md`. Esta skill es genérica: no lleva datos de ningún usuario. Solo encadena otras skills; sus reglas rigen completas.
 
-Qué no hace: no corre `actualizar_postulaciones_potenciales`, no consulta fuentes ni portales para buscar, no corre `ranking generar` ni `investigar_terminos`. El universo es el Top del último ranking (`ranking ultimo`); no se postula fuera de él. `investigar_mercado` corre solo para una combinación de renta que venció, como en `postular` §0.3.
+Qué no hace: no corre `actualizar_postulaciones_potenciales`, no consulta fuentes ni portales para buscar, no corre `ranking generar` ni `investigar_terminos`. El universo es el Top del último ranking (`ranking ultimo --compacto`); no se postula fuera de él. `investigar_mercado` corre solo para una combinación de renta que venció, como en `postular/mercado.md`.
 
 ## 1. Comprobar el ranking, confirmar y activar
 
 1. Comprobar `AGENTE0_DATOS` y correr `python -m agente0 carriles`. Si dice que no hay ranking, parar y ofrecer `/postular100` o `actualizar_postulaciones_potenciales`. Si no hay vacantes de hoy ni en cola, decirlo y terminar sin activar el 100 %.
-2. Leer el nivel vigente con `python -m agente0 configuracion ver` (es el **nivel previo**). Si ya es 100 y el último cambio de `configuracion/autonomia.jsonl` menciona `/postular100` o `/postula_sin_buscar100`, quedó de una corrida interrumpida: el nivel previo es su campo `de`.
+2. Leer el nivel vigente con `python -m agente0 configuracion ver --seccion autonomia` (es el **nivel previo**). Si ya es 100 y el último cambio de `configuracion/autonomia.jsonl` menciona `/postular100` o `/postula_sin_buscar100`, quedó de una corrida interrumpida: el nivel previo es su campo `de`.
 3. Mostrar completo `python -m agente0 autonomia aviso 100` y pedir confirmación con `AskUserQuestion` (autocontenida), diciendo la fecha del ranking (`ranking` de `carriles`) y cuántas vacantes entran. Invocar el comando no es la confirmación: se pide en cada corrida. Si no confirma, ofrecer la corrida al nivel previo o terminar.
 4. `python -m agente0 configuracion editar` con `{"cambios": {"autonomia": 100}, "confirmacion": "<sus palabras> (/postula_sin_buscar100, solo esta corrida; al terminar vuelve a <nivel previo> %)"}`.
 
 ## 2. Postular
 
-Skill `postular` §6 y `carriles.md`, sobre el plan de `carriles` del paso 1: un subagente por vacante, de a uno por portal, hasta agotar las vacantes de hoy dentro de los cupos. El CV se adapta con `adaptar_cv` en automático.
+Con el nuevo nivel activo, vuelve a calcular `python -m agente0 carriles` sobre el ranking vigente. Sigue `postular` §6, `carriles.md` y `prechequeo.md`. Delega solo las vacantes que `carriles prechequeo --observaciones` marque `lista`, de a una por portal. Carga `adaptar_cv` solo si hace falta después de los controles. Respeta el nivel efectivo del portal.
 
-- El ranking puede tener días: la vigencia se comprueba al abrir cada vacante en su portal. Si ya cerró, `oportunidad estado` a `DESCARTADO` con el motivo y se sigue con la siguiente; no se busca un reemplazo.
-- Las `en_espera` y `sin_carril` no se postulan; se informan en el cierre.
+- El ranking puede tener días: la vigencia se comprueba al abrir cada vacante en su portal. Si ya cerró, `oportunidad estado` a `CERRADO` con el motivo y se sigue con la siguiente; no se busca un reemplazo.
+- Las `en_espera`, `en_espera_empresa` y `sin_carril` no se postulan y se informan en el cierre.
 
-Lo que a 100 % sigue siendo del usuario (portales con tope, preguntas abiertas nuevas sin evidencia, login, CAPTCHA, 2FA, términos, RUT) no detiene el resto: queda `PREPARADA` o con su pestaña abierta y se le presenta todo junto. La renta, el reemplazo del CV del perfil en un portal y la carta (si el formulario trae el campo) van automáticos a 100 % y no se le preguntan, tampoco antes de lanzar los subagentes (decisión del 2026-12-04).
+Lo que a 100 % sigue siendo del usuario (portales con tope, preguntas abiertas nuevas sin evidencia, login, CAPTCHA, 2FA, términos, RUT) no detiene el resto: queda `PREPARADA` o con su pestaña abierta y se le presenta todo junto. La renta, el reemplazo del CV del perfil en un portal y la carta (si el formulario trae el campo) van automáticos a 100 % efectivo y no se le preguntan, tampoco antes de lanzar los subagentes (decisión del 2026-12-04).
 
 ## 3. Volver al nivel previo
 
-Apenas no quede nada que pueda salir solo, y también si el usuario detiene la corrida o algo falla: `configuracion editar` con `{"cambios": {"autonomia": <nivel previo>}}` (bajar no pide confirmación). Se hace antes de entregarle el turno con la cola de pendientes. Verificarlo con `configuracion ver`.
+Apenas no quede nada que pueda salir solo, y también si el usuario detiene la corrida o algo falla: `configuracion editar` con `{"cambios": {"autonomia": <nivel previo>}}` (bajar no pide confirmación). Se hace antes de entregarle el turno con la cola de pendientes. Verificarlo con `configuracion ver --seccion autonomia`.
 
 ## 4. Cierre
 

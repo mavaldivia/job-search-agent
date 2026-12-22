@@ -829,6 +829,11 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 - **Descartado por ahora**: la 2. Sigue disponible; no se descartó por mala sino por preferir medir con el ritmo actual.
 - **Para reabrir**: al cerrar la ventana 2, o antes si el usuario lo pide; en ese momento se mira el contacto que hubo (portal, familia de cargo, versión del CV) y se decide con la ventana completa.
 
+## 2026-12-22 — D5: una postulación preparada se puede retirar sin enviar
+
+- **Elegido**: `PREPARADA` → `FINALIZADA` solo con resultado `retirada`, para las vacantes que el usuario descarta o que cierran antes del envío. Así dejan de contar en el tope de dos por empresa. No cuenta como envío en la medición (no tiene fecha de postulación). Confirmado por el usuario 1.
+- **Descartado**: dejarlas en `PREPARADA`, porque bloqueaban cupo sin razón.
+
 ## Pendientes de decisión
 
 Ninguna: D1 a D18 están cerradas (2026-11-15). Queda abierto el mecanismo de intercambio de señales de D18, que se define al construirlo, y las confirmaciones del usuario 1 de la Fase 2 en `docs/tracking/todos.md`.

@@ -70,6 +70,18 @@ class Descartada(BaseModel):
     motivo: str
 
 
+class DescartePorEmpresa(BaseModel):
+    id: str
+    empresa: str
+    cargo: str
+    url: str
+    verificada_el: date
+    activas: int
+    tiene_postulacion: bool
+    otro_filtro: str | None
+    cumple_umbrales: bool | None
+
+
 class Ranking(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -83,6 +95,7 @@ class Ranking(BaseModel):
     descartadas: list[Descartada]
     # POTENCIAL con vigencia pero sin evaluación vigente: el agente debe evaluarlas antes de que puedan entrar.
     pendientes: list[str]
+    en_espera_empresa: list[str] = Field(default_factory=list)
 
 
 def _carpeta(raiz: Path) -> Path:
@@ -111,7 +124,7 @@ def puntuar(o: Oportunidad, config: Priorizacion) -> tuple[float, float, float, 
     )
 
 
-def motivo_de_descarte(o: Oportunidad, config: Priorizacion, empresas_en_proceso: set[str]) -> str | None:
+def motivo_de_descarte(o: Oportunidad, config: Priorizacion) -> str | None:
     if o.rescatada:
         return None
     activos = set(config.filtros_activos)
@@ -121,8 +134,6 @@ def motivo_de_descarte(o: Oportunidad, config: Priorizacion, empresas_en_proceso
         slug_empresa(e) for e in config.empresas_excluidas
     }:
         return "empresa excluida"
-    if slug_empresa(o.empresa) in empresas_en_proceso:
-        return "proceso activo en esa empresa"
     if o.evaluacion:
         for nombre, filtro in o.evaluacion.filtros.items():
             if nombre in activos and filtro.excluye:
@@ -130,16 +141,42 @@ def motivo_de_descarte(o: Oportunidad, config: Priorizacion, empresas_en_proceso
     return None
 
 
-def _postulaciones_existentes(raiz: Path) -> tuple[set[str], set[str]]:
-    carpeta = raiz / "postulaciones"
-    cargadas = (
-        [postulaciones.cargar(raiz, d.name) for d in sorted(carpeta.iterdir()) if d.is_dir()]
-        if carpeta.is_dir()
-        else []
+def revisar_descartes(raiz: Path) -> list[DescartePorEmpresa]:
+    """Revisa con la configuración actual los descartes de la regla anterior, sin reabrirlos."""
+    config = cargar_configuracion(raiz).priorizacion
+    previas = postulaciones.listar(raiz)
+    ids = {previa.id for previa in previas}
+    activas = postulaciones.activas_por_empresa(previas)
+    resultados = []
+    for oportunidad in oportunidades.listar(raiz, "DESCARTADO"):
+        if oportunidad.motivo != "proceso activo en esa empresa":
+            continue
+        cumple = None
+        if oportunidad.evaluacion and set(oportunidad.evaluacion.criterios) == set(config.criterios):
+            quiero, tengo, _, _ = puntuar(oportunidad, config)
+            cumple = tengo >= config.umbrales.tengo and quiero >= config.umbrales.quiero
+        resultados.append(
+            DescartePorEmpresa(
+                id=oportunidad.id,
+                empresa=oportunidad.empresa,
+                cargo=oportunidad.cargo,
+                url=oportunidad.url,
+                verificada_el=oportunidad.vigencia.verificada_el,
+                activas=len(activas.get(slug_empresa(oportunidad.empresa), [])),
+                tiene_postulacion=oportunidad.id in ids,
+                otro_filtro=motivo_de_descarte(oportunidad, config),
+                cumple_umbrales=cumple,
+            )
+        )
+    return sorted(
+        resultados,
+        key=lambda fila: (
+            fila.tiene_postulacion or fila.activas >= postulaciones.TOPE_ACTIVAS_POR_EMPRESA,
+            fila.otro_filtro is not None,
+            fila.cumple_umbrales is not True,
+            fila.id,
+        ),
     )
-    ids = {p.id for p in cargadas}
-    empresas_en_proceso = {slug_empresa(p.empresa) for p in cargadas if p.estado != "FINALIZADA"}
-    return ids, empresas_en_proceso
 
 
 def ordenar_top(totales: dict[str, float], ids_previos: list[str], top: int) -> list[str]:
@@ -153,7 +190,10 @@ def generar(raiz: Path, ahora: datetime | None = None) -> Ranking:
     config = cargar_configuracion(raiz).priorizacion
     previo = ultimo(raiz)
     ids_previos = [e.id for e in previo.top] if previo else []
-    ids_postulados, empresas_en_proceso = _postulaciones_existentes(raiz)
+    previas = postulaciones.listar(raiz)
+    ids_postulados = {previa.id for previa in previas}
+    activas = postulaciones.activas_por_empresa(previas)
+    en_espera_empresa = []
 
     puntuadas: dict[str, tuple[Oportunidad, float, float, float, dict[str, float]]] = {}
     descartadas, pendientes = [], []
@@ -161,10 +201,12 @@ def generar(raiz: Path, ahora: datetime | None = None) -> Ranking:
         if o.id in ids_postulados:
             oportunidades.cambiar_estado(raiz, o.id, "EN_POSTULACION", "ya existe una postulación")
             continue
-        motivo = motivo_de_descarte(o, config, empresas_en_proceso)
+        motivo = motivo_de_descarte(o, config)
         if motivo:
             oportunidades.cambiar_estado(raiz, o.id, "DESCARTADO", motivo)
             descartadas.append(Descartada(id=o.id, empresa=o.empresa, cargo=o.cargo, motivo=motivo))
+        elif len(activas.get(slug_empresa(o.empresa), [])) >= postulaciones.TOPE_ACTIVAS_POR_EMPRESA:
+            en_espera_empresa.append(o.id)
         elif o.evaluacion is None or set(o.evaluacion.criterios) != set(config.criterios):
             pendientes.append(o.id)
         else:
@@ -210,7 +252,7 @@ def generar(raiz: Path, ahora: datetime | None = None) -> Ranking:
         for i, (o, quiero, tengo, total, _) in sorted(puntuadas.items(), key=lambda p: (-p[1][3], p[0]))
         if i not in orden
     ]
-    salidas = [_salida(raiz, id_, puntuadas) for id_ in ids_previos if id_ not in orden]
+    salidas = [_salida(raiz, id_, puntuadas, en_espera_empresa) for id_ in ids_previos if id_ not in orden]
     ids_en_salidas = {s.id for s in salidas}
     ranking = Ranking(
         generado=ahora,
@@ -220,6 +262,7 @@ def generar(raiz: Path, ahora: datetime | None = None) -> Ranking:
         salidas=salidas,
         descartadas=[d for d in descartadas if d.id not in ids_en_salidas],
         pendientes=pendientes,
+        en_espera_empresa=en_espera_empresa,
     )
     _guardar(raiz, ranking)
     return ranking
@@ -239,7 +282,7 @@ def _cambios(ids_previos: list[str], orden: list[str]) -> dict[str, Cambio]:
     return cambios
 
 
-def _salida(raiz: Path, id_: str, puntuadas: dict) -> Salida:
+def _salida(raiz: Path, id_: str, puntuadas: dict, en_espera_empresa: list[str]) -> Salida:
     o = oportunidades.cargar(raiz, id_)
     base = {"id": id_, "empresa": o.empresa, "cargo": o.cargo}
     if o.estado == "CERRADO":
@@ -248,6 +291,8 @@ def _salida(raiz: Path, id_: str, puntuadas: dict) -> Salida:
         return Salida(**base, motivo="DESCARTADA", detalle=o.motivo or "")
     if o.estado == "EN_POSTULACION":
         return Salida(**base, motivo="POSTULADA")
+    if id_ in en_espera_empresa:
+        return Salida(**base, motivo="PENDIENTE", detalle="tope_por_empresa")
     return Salida(**base, motivo="DESPLAZADA" if id_ in puntuadas else "PENDIENTE")
 
 

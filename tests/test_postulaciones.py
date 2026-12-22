@@ -2,12 +2,15 @@ import json
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from threading import Barrier
 
 import pytest
 
 from agente0.datos import ENV_VAR, REPO
 from agente0.postulaciones import (
+    activas_por_empresa,
     Envio,
     Evidencia,
     PostulacionError,
@@ -18,6 +21,7 @@ from agente0.postulaciones import (
     envio_fallido,
     finalizar,
     intentar_envio,
+    listar,
     recompensar,
     registrar_evento,
 )
@@ -84,6 +88,35 @@ def test_crear_deja_la_postulacion_preparada_con_su_primer_evento(tmp_path):
     assert postulacion.estado == "PREPARADA"
     assert cargar(tmp_path, postulacion.id) == postulacion
     assert [e["tipo"] for e in _eventos(tmp_path, postulacion.id)] == ["CAMBIO_ESTADO"]
+
+
+def test_dos_preparaciones_simultaneas_no_se_quedan_con_el_mismo_cupo(tmp_path):
+    crear(tmp_path, "Acme", "Primera", URL)
+    inicio = Barrier(2)
+
+    def preparar(numero):
+        inicio.wait(timeout=5)
+        try:
+            crear(tmp_path, "ACME", f"Cargo {numero}", f"https://portal.example.com/{numero}")
+        except PostulacionError as error:
+            assert "tope_por_empresa" in str(error)
+            return False
+        return True
+
+    with ThreadPoolExecutor(max_workers=2) as tareas:
+        assert sum(tareas.map(preparar, [2, 3])) == 1
+    assert len(listar(tmp_path)) == 2
+
+
+def test_la_excepcion_para_preparar_una_tercera_exige_y_registra_las_palabras_del_usuario(tmp_path):
+    crear(tmp_path, "Acme", "Primera", URL)
+    crear(tmp_path, "Acme", "Segunda", URL)
+    with pytest.raises(PostulacionError, match="tope_por_empresa"):
+        crear(tmp_path, "Acme", "Tercera", URL, tope_empresa_levantado="  ")
+
+    permiso = "Postula también a esta tercera vacante"
+    tercera = crear(tmp_path, "Acme", "Tercera", URL, tope_empresa_levantado=permiso)
+    assert permiso in _eventos(tmp_path, tercera.id)[0]["detalle"]
 
 
 def test_la_misma_vacante_no_se_crea_dos_veces(tmp_path):
@@ -406,3 +439,16 @@ def test_cli_con_json_invalido_falla_y_no_escribe(tmp_path):
 
     assert resultado.returncode == 1
     assert len((raiz / "postulaciones" / id_ / "eventos.jsonl").read_text(encoding="utf-8").splitlines()) == 1
+
+
+def test_una_preparada_sin_envio_solo_se_finaliza_como_retirada(tmp_path):
+    id_ = crear(tmp_path, "Acme", "Analista", "https://ejemplo.test/vacante/77").id
+
+    with pytest.raises(PostulacionError):
+        finalizar(tmp_path, id_, "rechazada_por_empresa")
+
+    final = finalizar(tmp_path, id_, "retirada", "Descartada sin enviar")
+
+    assert final.estado == "FINALIZADA"
+    assert final.fecha_postulacion is None
+    assert activas_por_empresa(listar(tmp_path)) == {}

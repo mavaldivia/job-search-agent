@@ -130,9 +130,21 @@ def _anotar(raiz: Path, revision: RevisionRespuesta) -> None:
 
 
 def _vigente_exacta(raiz: Path, categoria: str, variante: str | None) -> Respuesta | None:
+    return _ultima_valida(raiz, versiones(raiz, categoria, variante))
+
+
+def _ultima_valida(raiz: Path, historial: list[Respuesta]) -> Respuesta | None:
     rechazadas = {(r.id, r.version) for r in _revisiones(raiz) if r.resultado == "rechazada"}
-    candidatas = [r for r in versiones(raiz, categoria, variante) if (r.id, r.version) not in rechazadas]
-    return candidatas[-1] if candidatas else None
+    return next((r for r in reversed(historial) if (r.id, r.version) not in rechazadas), None)
+
+
+def por_version(raiz: Path, id_: str, version: int) -> tuple[Respuesta, bool]:
+    """Recupera el texto exacto del ID, sin sustituir una variante por la general."""
+    historial = versiones(raiz, *id_.split(".", 1))
+    for respuesta in historial:
+        if respuesta.version == version:
+            return respuesta, respuesta == _ultima_valida(raiz, historial)
+    raise RespuestaError(f"{id_}: no existe la versión {version}.")
 
 
 def vigente(raiz: Path, categoria: str, variante: str | None = None) -> Respuesta:

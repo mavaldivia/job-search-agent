@@ -178,15 +178,38 @@ def test_una_vacante_con_postulacion_existente_sale_del_ranking_sin_duplicarse(r
     assert cargar(raiz, ya).estado == "EN_POSTULACION"
 
 
-def test_proceso_activo_en_la_empresa_descarta_otras_vacantes_de_ella(raiz, ranking):
-    postulaciones.crear(raiz, "Acme", "Gerente", url(100))
+def test_el_tope_de_empresa_es_temporal_y_no_ocupa_un_puesto_del_top(raiz, ranking):
+    configurar(raiz, top=1)
+    primera = postulaciones.crear(raiz, "Acme", "Gerente", url(100))
     otra_de_acme = vacante(raiz, 1, tengo=90, quiero=90, empresa="ACME")
     libre = vacante(raiz, 2, tengo=70, quiero=70)
+    assert ids(ranking()) == [otra_de_acme]
 
-    r = ranking()
+    postulaciones.crear(raiz, "Acme", "Jefatura", url(101))
+    limitado = ranking()
 
-    assert ids(r) == [libre]
-    assert [(d.id, d.motivo) for d in r.descartadas] == [(otra_de_acme, "proceso activo en esa empresa")]
+    assert ids(limitado) == [libre]
+    assert limitado.en_espera_empresa == [otra_de_acme]
+    assert limitado.descartadas == limitado.pendientes == []
+    assert [(salida.motivo, salida.detalle) for salida in limitado.salidas] == [("PENDIENTE", "tope_por_empresa")]
+    assert cargar(raiz, otra_de_acme).estado == "POTENCIAL"
+
+    cv = raiz / "cv.pdf"
+    cv.write_bytes(b"%PDF-1.4")
+    postulaciones.intentar_envio(raiz, primera.id, postulaciones.Envio(autonomia=0, aprobacion="usuario", cv=cv))
+    postulaciones.confirmar_envio(raiz, primera.id, postulaciones.Evidencia(tipo="correo", detalle="Recibido"))
+    postulaciones.finalizar(raiz, primera.id, "retirada")
+    assert ids(ranking()) == [otra_de_acme]
+
+
+def test_se_puede_leer_un_ranking_anterior_al_tope_por_empresa(raiz, ranking):
+    ranking()
+    archivo = next((raiz / "ranking").glob("*.json"))
+    datos = json.loads(archivo.read_text())
+    del datos["en_espera_empresa"]
+    archivo.write_text(json.dumps(datos))
+
+    assert ultimo(raiz).en_espera_empresa == []
 
 
 def test_dos_corridas_seguidas_dan_la_misma_lista_sin_cambios(raiz, ranking):

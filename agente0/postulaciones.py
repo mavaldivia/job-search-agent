@@ -1,6 +1,7 @@
 import os
 import re
 import shutil
+from collections.abc import Iterable
 from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
@@ -9,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from agente0 import cv_ids
 from agente0.esquemas import NIVELES_AUTONOMIA
-from agente0.ids import id_postulacion
+from agente0.ids import id_postulacion, slug_empresa
 
 Estado = Literal["PREPARADA", "ENVIO_INTENTADO", "POSTULADO", "EN_PROCESO", "FINALIZADA"]
 Resultado = Literal[
@@ -32,7 +33,7 @@ TipoEvento = Literal[
 
 # D5: sin retrocesos; la única vuelta es ENVIO_INTENTADO -> PREPARADA si el envío falló sin enviarse (D14).
 _TRANSICIONES: dict[str, set[str]] = {
-    "PREPARADA": {"ENVIO_INTENTADO"},
+    "PREPARADA": {"ENVIO_INTENTADO", "FINALIZADA"},
     "ENVIO_INTENTADO": {"POSTULADO", "PREPARADA"},
     "POSTULADO": {"EN_PROCESO", "FINALIZADA"},
     "EN_PROCESO": {"EN_PROCESO", "FINALIZADA"},
@@ -50,6 +51,7 @@ _SOLO_REGISTRO = {"ENTREVISTA_REALIZADA", "OFERTA_RECIBIDA"}
 _ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 # D16: solo la primera entrevista puntúa. El valor vigente sale de la configuración; este es el inicial.
 PREMIO_PRIMER_CONTACTO = 1.0
+TOPE_ACTIVAS_POR_EMPRESA = 2
 
 
 class PostulacionError(ValueError):
@@ -180,6 +182,14 @@ def listar(raiz: Path) -> list[Postulacion]:
     return [cargar(raiz, d.name) for d in sorted(carpeta.iterdir()) if (d / "postulacion.json").exists()]
 
 
+def activas_por_empresa(todas: Iterable[Postulacion]) -> dict[str, list[str]]:
+    activas: dict[str, list[str]] = {}
+    for postulacion in todas:
+        if postulacion.estado != "FINALIZADA":
+            activas.setdefault(slug_empresa(postulacion.empresa), []).append(postulacion.id)
+    return activas
+
+
 class IntentoDeEnvio(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -215,6 +225,9 @@ def _mover(raiz: Path, id_: str, nuevo: str, tipo: str, detalle: str = "", **cam
     actual = cargar(raiz, id_)
     if nuevo not in _TRANSICIONES[actual.estado]:
         raise PostulacionError(f"{id_}: {actual.estado} no pasa a {nuevo}.")
+    # Sin envío no hay respuesta posible de la empresa: solo se puede retirar, para liberar su cupo.
+    if actual.estado == "PREPARADA" and nuevo == "FINALIZADA" and cambios.get("resultado") != "retirada":
+        raise PostulacionError(f"{id_}: una postulación sin enviar solo se finaliza como retirada.")
     postulacion = Postulacion.model_validate({**actual.model_dump(), "estado": nuevo, **cambios})
     _guardar(_carpeta(raiz, id_), postulacion, Evento(tipo=tipo, estado=nuevo, detalle=detalle))
     return postulacion
@@ -231,15 +244,32 @@ def _congelar(carpeta: Path) -> None:
         archivo.chmod(0o444)
 
 
-def crear(raiz: Path, empresa: str, cargo: str, url: str) -> Postulacion:
+def crear(
+    raiz: Path, empresa: str, cargo: str, url: str, *, tope_empresa_levantado: str | None = None
+) -> Postulacion:
     id_ = id_postulacion(empresa, cargo, url)
     carpeta = _carpeta(raiz, id_)
-    try:
-        carpeta.mkdir(parents=True)
-    except FileExistsError:
-        raise PostulacionError(f"{id_} ya existe: no se crea de nuevo ni se reenvía sin instrucción expresa.") from None
-    postulacion = Postulacion(id=id_, empresa=empresa, cargo=cargo, url=url)
-    _guardar(carpeta, postulacion, Evento(tipo="CAMBIO_ESTADO", estado="PREPARADA", detalle="creada"))
+    carpeta.parent.mkdir(parents=True, exist_ok=True)
+    with (carpeta.parent / ".crear.lock").open("a+b") as bloqueo:
+        if os.name == "nt":
+            import msvcrt
+
+            msvcrt.locking(bloqueo.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(bloqueo, fcntl.LOCK_EX)
+        if carpeta.exists():
+            raise PostulacionError(f"{id_} ya existe: no se crea de nuevo ni se reenvía sin instrucción expresa.")
+        activas = activas_por_empresa(listar(raiz)).get(slug_empresa(empresa), [])
+        detalle = "creada"
+        if len(activas) >= TOPE_ACTIVAS_POR_EMPRESA:
+            if not isinstance(tope_empresa_levantado, str) or not tope_empresa_levantado.strip():
+                raise PostulacionError(f"tope_por_empresa: ya hay {len(activas)} postulaciones activas en la empresa.")
+            detalle += f"; tope levantado por el usuario: {tope_empresa_levantado}"
+        postulacion = Postulacion(id=id_, empresa=empresa, cargo=cargo, url=url)
+        carpeta.mkdir()
+        _guardar(carpeta, postulacion, Evento(tipo="CAMBIO_ESTADO", estado="PREPARADA", detalle=detalle))
     return postulacion
 
 

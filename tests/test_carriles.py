@@ -94,6 +94,39 @@ def test_el_top_se_reparte_en_carriles_por_el_dominio_del_enlace_oficial(raiz):
     assert plan.sin_carril == []
 
 
+def test_se_reserva_por_prioridad_global_entre_portales_sin_gastar_el_cupo_de_otra_empresa(raiz):
+    configurar(raiz, 100, {"limites_diarios": {"bajo": 2}})
+    primera = vacante(raiz, 1, "https://portal-a.example.com/1", 95, "Acme")
+    segunda = vacante(raiz, 2, "https://portal-b.example.com/2", 90, "ACME")
+    tercera = vacante(raiz, 3, "https://portal-a.example.com/3", 85, "Acme")
+    libre = vacante(raiz, 4, "https://portal-a.example.com/4", 80)
+    generar(raiz)
+
+    plan = planear(raiz)
+
+    assert [item.id for item in carril(plan, "Portal A").vacantes] == [primera, libre]
+    assert [item.id for item in carril(plan, "Portal B").vacantes] == [segunda]
+    assert carril(plan, "Portal A").en_espera_empresa == [tercera]
+    assert cargar_oportunidad(raiz, tercera).estado == "POTENCIAL"
+
+
+def test_el_portal_sin_cupo_no_reserva_y_la_preparada_cuenta_una_vez(raiz):
+    configurar(raiz, 75, {"limites_diarios": {"alto": 0}})
+    preparada = vacante(raiz, 1, "https://portal-a.example.com/1", 95, "Acme")
+    sin_cupo = vacante(raiz, 2, "https://portal-b.example.com/2", 90, "Acme")
+    elegida = vacante(raiz, 3, "https://portal-a.example.com/3", 85, "Acme")
+    tercera = vacante(raiz, 4, "https://portal-a.example.com/4", 80, "Acme")
+    generar(raiz)
+    crear(raiz, "Acme", "Cargo 1", "https://portal-a.example.com/1")
+
+    plan = planear(raiz)
+
+    assert carril(plan, "Portal B").en_espera == [sin_cupo]
+    assert [item.id for item in carril(plan, "Portal A").en_cola] == [preparada]
+    assert [item.id for item in carril(plan, "Portal A").vacantes] == [elegida]
+    assert carril(plan, "Portal A").en_espera_empresa == [tercera]
+
+
 def test_un_enlace_de_otro_dominio_va_a_portales_corporativos_y_sin_ese_portal_queda_sin_carril(
     raiz,
 ):

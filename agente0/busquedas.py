@@ -1,4 +1,5 @@
 import json
+from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Literal
@@ -97,6 +98,21 @@ class Conocida(BaseModel):
     detalle: str = ""
 
 
+class _Aviso(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    url: str | None = None
+    empresa: str | None = None
+    cargo: str | None = None
+
+    @model_validator(mode="after")
+    def _identificable(self):
+        if not self.url and not (self.empresa and self.cargo):
+            raise ValueError("indica `url` o `empresa` y `cargo`.")
+        return self
+
+
+_LOTE = TypeAdapter(list[_Aviso])
 _REGISTRO = TypeAdapter(list[Annotated[Consulta | Vista, Field(discriminator="tipo")]])
 
 
@@ -241,22 +257,43 @@ def conocida(
 ) -> Conocida | None:
     """Si la vacante ya está en las oportunidades o entre las vistas: por enlace, o por empresa y cargo (la misma
     vacante en otra fuente trae otro enlace). Es una pista para el agente, que compara y decide."""
-    if not url and not (empresa and cargo):
-        raise ValueError("indica `url` o `empresa` y `cargo`.")
-    canonica = url_canonica(url) if url else None
-    par = (normalizar(empresa), normalizar(cargo)) if empresa and cargo else None
+    return conocida_lote(raiz, [{"url": url, "empresa": empresa, "cargo": cargo}])[0]
 
-    def coincidencia(enlaces: list[str], e: str, c: str) -> Literal["url", "empresa_y_cargo"] | None:
-        if canonica and canonica in {url_canonica(u) for u in enlaces}:
-            return "url"
-        return "empresa_y_cargo" if par and par == (normalizar(e), normalizar(c)) else None
 
-    for o in oportunidades.listar(raiz):
-        por = coincidencia([o.url, *(f.url for f in o.fuentes)], o.empresa, o.cargo)
-        if por:
-            return Conocida(origen="OPORTUNIDAD", coincide_por=por, id=o.id, estado=o.estado, detalle=o.motivo or "")
-    for v in vistas(raiz):
-        por = coincidencia([v.url], v.empresa, v.cargo)
-        if por:
-            return Conocida(origen="VISTA", coincide_por=por, detalle=v.motivo)
-    return None
+def conocida_lote(raiz: Path, avisos: list[dict]) -> list[Conocida | None]:
+    """Conserva orden y repeticiones. Gana la primera ficha coincidente y, en ella, el enlace."""
+    consultas = _LOTE.validate_python(avisos)
+    por_url = defaultdict(list)
+    por_par = defaultdict(list)
+    for indice, aviso in enumerate(consultas):
+        if aviso.url:
+            por_url[url_canonica(aviso.url)].append(indice)
+        if aviso.empresa and aviso.cargo:
+            por_par[normalizar(aviso.empresa), normalizar(aviso.cargo)].append(indice)
+
+    resultados: list[Conocida | None] = [None] * len(consultas)
+    pendientes = len(consultas)
+    for listar in (oportunidades.listar, vistas):
+        if not pendientes:
+            break
+        for ficha in listar(raiz):
+            enlaces = [ficha.url]
+            if isinstance(ficha, Vista):
+                datos = {"origen": "VISTA", "detalle": ficha.motivo}
+            else:
+                enlaces.extend(fuente.url for fuente in ficha.fuentes)
+                datos = {"origen": "OPORTUNIDAD", "id": ficha.id, "estado": ficha.estado, "detalle": ficha.motivo or ""}
+            for enlace in enlaces if por_url else ():
+                for indice in por_url.pop(url_canonica(enlace), ()):
+                    if resultados[indice] is None:
+                        resultados[indice] = Conocida(coincide_por="url", **datos)
+                        pendientes -= 1
+            if por_par:
+                par = normalizar(ficha.empresa), normalizar(ficha.cargo)
+                for indice in por_par.pop(par, ()):
+                    if resultados[indice] is None:
+                        resultados[indice] = Conocida(coincide_por="empresa_y_cargo", **datos)
+                        pendientes -= 1
+            if not pendientes:
+                return resultados
+    return resultados

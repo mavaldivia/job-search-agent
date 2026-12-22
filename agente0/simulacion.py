@@ -111,11 +111,14 @@ def _resultados(
     prio = config.priorizacion
     resultados: dict[str, Resultado] = {}
     puntuadas = {}
+    activas = postulaciones.activas_por_empresa(todas)
     for o in vacantes:
-        en_proceso = {slug_empresa(p.empresa) for p in todas if p.estado != "FINALIZADA" and p.id != o.id}
-        motivo = ranking.motivo_de_descarte(o, prio, en_proceso)
+        otras_activas = [id_ for id_ in activas.get(slug_empresa(o.empresa), []) if id_ != o.id]
+        motivo = ranking.motivo_de_descarte(o, prio)
         if motivo:
             resultados[o.id] = Resultado(destino="fuera", motivos=[motivo])
+        elif len(otras_activas) >= postulaciones.TOPE_ACTIVAS_POR_EMPRESA:
+            resultados[o.id] = Resultado(destino="fuera", motivos=["tope_por_empresa: en espera de cupo"])
         elif o.evaluacion is None or set(o.evaluacion.criterios) != set(prio.criterios):
             resultados[o.id] = Resultado(
                 destino="sin_evaluacion", motivos=["la vacante no tiene una evaluación vigente con estos criterios"]

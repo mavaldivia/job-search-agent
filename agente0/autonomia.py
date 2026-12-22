@@ -10,7 +10,7 @@ from agente0.esquemas import CONDICIONES_PREFERENCIA, Compuerta, Priorizacion, R
 from agente0.fuentes import FuenteBusqueda
 from agente0.ids import slug_empresa
 from agente0.oportunidades import Oportunidad
-from agente0.postulaciones import Accion, Condicion, Envio, Modo, RespuestaEnviada
+from agente0.postulaciones import TOPE_ACTIVAS_POR_EMPRESA, Accion, Condicion, Envio, Modo, RespuestaEnviada
 from agente0.ranking import puntuar
 
 # D12: la matriz de permisos por acción y nivel. Al 75 % el envío es automático solo si se cumplen las
@@ -22,9 +22,6 @@ MATRIZ: dict[int, dict[Accion, Modo]] = {
     75: {"cv": "automatico", "respuestas": "automatico", "formulario": "automatico", "envio": "automatico"},
     100: {"cv": "automatico", "respuestas": "automatico", "formulario": "automatico", "envio": "automatico"},
 }
-
-# Regla 11 de CLAUDE.md: tope de postulaciones activas por empresa, en todo nivel de autonomía.
-TOPE_ACTIVAS_POR_EMPRESA = 2
 
 
 class AutonomiaError(ValueError):
@@ -55,7 +52,7 @@ class Juicios(BaseModel):
     respuestas_documentadas: JuicioBool | None = None
     cv_auditado: JuicioBool | None = None
     # Palabras del usuario que levantan el tope de postulaciones activas por empresa (regla 11 de CLAUDE.md).
-    tope_empresa_levantado: str | None = Field(default=None, min_length=1)
+    tope_empresa_levantado: str | None = Field(default=None, pattern=r"\S")
 
 
 class SolicitudEnvio(BaseModel):
@@ -266,11 +263,8 @@ def _umbral(o: Oportunidad, prio: Priorizacion) -> tuple[str, str]:
 
 
 def _activas_en_la_empresa(o: Oportunidad, todas: list[postulaciones.Postulacion]) -> list[str]:
-    return [
-        p.id
-        for p in todas
-        if p.id != o.id and slug_empresa(p.empresa) == slug_empresa(o.empresa) and p.estado != "FINALIZADA"
-    ]
+    activas = postulaciones.activas_por_empresa(todas).get(slug_empresa(o.empresa), [])
+    return [id_ for id_ in activas if id_ != o.id]
 
 
 def _tope_por_empresa(o: Oportunidad, todas: list[postulaciones.Postulacion], juicios: Juicios) -> tuple[str, str]:
@@ -325,7 +319,13 @@ def limites_de_envio(
     raiz: Path, compuerta: Compuerta, fuente: FuenteBusqueda, ahora: datetime
 ) -> tuple[list[str], int]:
     """D12 y D4: tope de envíos por día en el portal y pausa entre envíos del mismo portal, sin ráfagas."""
-    intentos = postulaciones.intentos_de_envio(raiz)
+    return limites_por_portal(postulaciones.intentos_de_envio(raiz), compuerta, fuente, ahora)
+
+
+def limites_por_portal(
+    intentos: list[postulaciones.IntentoDeEnvio], compuerta: Compuerta, fuente: FuenteBusqueda, ahora: datetime
+) -> tuple[list[str], int]:
+    """En un plan se reutiliza el mismo historial para todos los portales."""
     limite, hechos = cupo_diario(intentos, compuerta, fuente, ahora)
     bloqueos = []
     if hechos >= limite:

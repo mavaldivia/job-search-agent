@@ -213,3 +213,27 @@ def test_el_cli_falla_con_mensaje_si_no_hay_respuesta_confirmada(tmp_path):
 
     assert resultado.returncode == 1
     assert "sin respuesta confirmada" in resultado.stderr
+
+
+def test_indice_y_lectura_literal_de_version_sin_sustituir_variantes(tmp_path):
+    _usuario(tmp_path, "idiomas", "General")
+    anterior = _usuario(tmp_path, "idiomas", "Texto anterior", variante="familia-a")
+    actual = _usuario(tmp_path, "idiomas", "Última, con Ñ.\nOtra línea.", variante="familia-a")
+    indice = json.loads(_cli(tmp_path, "respuestas", "listar", "--indice").stdout)
+    completas = json.loads(_cli(tmp_path, "respuestas", "listar").stdout)
+    assert indice == [
+        {campo: fila[campo] for campo in ("id", "version", "tipo", "aprobada_por")} for fila in completas
+    ]
+    for respuesta in (anterior, actual):
+        detalle = _cli(tmp_path, "respuestas", "ver", respuesta.id, "--version", str(respuesta.version))
+        assert json.loads(detalle.stdout) == respuesta.model_dump(mode="json") | {"vigente": respuesta == actual}
+    assert _cli(tmp_path, "respuestas", "ver", "idiomas.familia-b", "--version", "1").returncode == 1
+    assert _cli(tmp_path, "respuestas", "ver", actual.id, "--version", "3").returncode == 1
+
+
+def test_una_version_rechazada_solo_se_lee_como_historica(tmp_path):
+    _agente(tmp_path)
+    revisar(tmp_path, "idiomas", 1, "rechazada")
+    assert json.loads(_cli(tmp_path, "respuestas", "listar", "--indice").stdout) == []
+    detalle = _cli(tmp_path, "respuestas", "ver", "idiomas", "--version", "1")
+    assert json.loads(detalle.stdout)["vigente"] is False

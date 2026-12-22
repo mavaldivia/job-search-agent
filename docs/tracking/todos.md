@@ -66,7 +66,18 @@
 
 > Objetivo: sacar la cola de vacantes que las corridas de postulación dejaron sin enviar. El detalle con empresa, enlace y lo que falta de cada una vive en `$AGENTE0_DATOS/pendientes_postulaciones.md` (privado: este repo es público).
 
-- [ ] **B42 · Cola de postulaciones pendientes del usuario 1**: la corrida de `/postular100` del 2026-12-21 dejó vacantes sin enviar. Unas esperan una acción suya (sesión en un portal, RUT, casilla de aceptación, situación contractual, levantar el tope de dos por empresa), otras quedaron preparadas en corridas anteriores y una tiene el envío intentado sin confirmar. Hay además candidatas a dejar fuera que el usuario decide. (I:7 C:2 H:6 → 3.24)
-  - Claude: reabrir cada una en el Chrome de la extensión y llevarla a envío o aprobación según la compuerta, de a una por portal. Las preparadas se revalidan antes (vigencia) y la de envío intentado se verifica en el portal antes de reintentar (regla 4). Al enviar o descartar, quitarla del archivo privado.
-  - Usuario: iniciar sesión donde falte, entregar RUT y casilla de aceptación donde corresponda, decidir si levanta el tope de dos por empresa y decir cuáles descartar.
-  - Skills: `/postular` (§6) para cada vacante; `/postular100` si quiere subir el nivel solo por esa corrida.
+### Recordatorios
+
+> Recordatorios de D15 que están vencidos, anotados como ítems el 2026-12-22. Al cerrar cada uno se registra su reloj (`python -m agente0 recordatorio operacion <caso>`).
+
+- [ ] **B53 · Actualizar la experiencia del usuario 1**: última actualización el 2026-11-19 (ventana de 7 días). (I:7 C:2 H:6 → 3.24)
+  - Claude: correr `/actualizar_perfil` y guardar solo lo que confirme.
+  - Usuario: contar qué cambió desde la última revisión.
+- [ ] **B54 · Revisar el CV base**: último uso el 2026-11-19 (ventana de 30 días). [dep: B53] (I:7 C:3 H:6 → 2.16)
+  - Claude: correr `/investigar_cv` y proponer los cambios al CV base.
+  - Usuario: aprobar los cambios.
+  - Skills: `/firecrawl` para leer en vivo las buenas prácticas de CV.
+- [ ] **B55 · Renovar los términos de búsqueda**: última renovación el 2026-12-07 (ventana de 15 días). (I:5 C:3 H:5 → 1.67)
+  - Claude: correr `/investigar_terminos` y proponer términos nuevos y los que rinden poco.
+  - Usuario: confirmar los términos.
+  - Skills: `/firecrawl` (`firecrawl-search`) para ver cómo nombran los portales los cargos.
