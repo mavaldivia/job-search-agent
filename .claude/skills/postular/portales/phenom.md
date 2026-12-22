@@ -12,3 +12,6 @@ Lecciones de los formularios de Phenom. Léelo después de `SKILL.md`.
 - El paso 1 se llena con `form_input`; el radio de antigüedad en la empresa se vuelve a dibujar y su `ref` cambia.
 - **Si el correo ya tiene una postulación al cargo**, «Next» del paso 1 lleva a `applythankyou?status=alreadyApplied`. El título de la página dice «Thank you for applying», pero **no es la confirmación de un envío nuevo** (D14): mirar `status` y el texto, no registrar `POSTULADO` y avisar al usuario.
 - Hasta aquí se probó el llenado del paso 1; los pasos siguientes y el envío no se han probado.
+- «Upload Resume» abre un alert de JS que se cierra con Return. El autocompletado desordena apellido, teléfono y habilidades: releerlos.
+- El paso 5 puede exigir género, con la opción «Wish not to disclose». Los select se cambian con el setter nativo más `input`, `change` y `blur`, y se releen.
+- Review no muestra las respuestas del paso 4: guardarlas antes. Con varios países, la ubicación va en `cityStateCountry`.
