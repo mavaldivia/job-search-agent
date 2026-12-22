@@ -86,6 +86,7 @@ Las lecciones de cada portal viven en `portales/` (en esta carpeta). Antes de le
 | Take a Luk | `portales/takealuk.md` |
 | BNE | `portales/bne.md` |
 | LinkedIn Jobs («Solicitud sencilla») | `portales/linkedin.md` |
+| Indeed («Postularse mediante Indeed») | `portales/indeed.md` |
 
 Un portal sin archivo se trabaja con las reglas de esta skill; al terminar, dejar la lección nueva en el reporte para que el agente principal cree su archivo.
 

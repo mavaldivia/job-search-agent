@@ -61,3 +61,12 @@
   - Avance 2026-12-05: mitad de términos corrida (familia A, Chile): Haiku ~0,01 USD y Sonnet 0,69; los enlaces citados por ambos existen y coinciden (6 de 6 cada uno), pero Haiku pierde términos que Sonnet encuentra (ver `decisiones.md`, 2026-12-05). Sin cambio de modelo. Falta la mitad de sueldos (cuando venza un rango) y decidir si se repite la de términos con Haiku con fuentes fijas.
   - Usuario: aprobar el cambio de modelo si cumple.
   - Skills: `/firecrawl` (`firecrawl-search`, `firecrawl-market-research`) para abrir las fuentes que cite cada modelo y comprobar que existen y dicen lo citado, y para armar las «fuentes fijas» que se le dan a Haiku en la repetición de términos.
+
+### Postulaciones
+
+> Objetivo: sacar la cola de vacantes que las corridas de postulación dejaron sin enviar. El detalle con empresa, enlace y lo que falta de cada una vive en `$AGENTE0_DATOS/pendientes_postulaciones.md` (privado: este repo es público).
+
+- [ ] **B42 · Cola de postulaciones pendientes del usuario 1**: la corrida de `/postular100` del 2026-12-21 dejó vacantes sin enviar. Unas esperan una acción suya (sesión en un portal, RUT, casilla de aceptación, situación contractual, levantar el tope de dos por empresa), otras quedaron preparadas en corridas anteriores y una tiene el envío intentado sin confirmar. Hay además candidatas a dejar fuera que el usuario decide. (I:7 C:2 H:6 → 3.24)
+  - Claude: reabrir cada una en el Chrome de la extensión y llevarla a envío o aprobación según la compuerta, de a una por portal. Las preparadas se revalidan antes (vigencia) y la de envío intentado se verifica en el portal antes de reintentar (regla 4). Al enviar o descartar, quitarla del archivo privado.
+  - Usuario: iniciar sesión donde falte, entregar RUT y casilla de aceptación donde corresponda, decidir si levanta el tope de dos por empresa y decir cuáles descartar.
+  - Skills: `/postular` (§6) para cada vacante; `/postular100` si quiere subir el nivel solo por esa corrida.
