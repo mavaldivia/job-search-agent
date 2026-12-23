@@ -66,6 +66,12 @@
 
 > Objetivo: sacar la cola de vacantes que las corridas de postulación dejaron sin enviar. El detalle con empresa, enlace y lo que falta de cada una vive en `$AGENTE0_DATOS/pendientes_postulaciones.md` (privado: este repo es público).
 
+### Perfil
+
+- [ ] **B56 · Documentar el método de una estimación de impacto del usuario 1**: el CV base declara un potencial estimado cuyo método de cálculo no está registrado. El detalle vive en `$AGENTE0_DATOS/pendientes_postulaciones.md`. (I:7 C:1 H:9 → 7.00)
+  - Usuario: contar con qué datos y período se calculó, contra qué se comparó y cómo se proyectó.
+  - Claude: registrarlo en el perfil y preparar la respuesta de entrevista.
+
 ### Recordatorios
 
 > Recordatorios de D15 que están vencidos, anotados como ítems el 2026-12-22. Al cerrar cada uno se registra su reloj (`python -m agente0 recordatorio operacion <caso>`).
