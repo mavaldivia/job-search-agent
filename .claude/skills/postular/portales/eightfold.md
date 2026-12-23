@@ -7,4 +7,5 @@ Lecciones de los formularios de Eightfold. Léelo después de `SKILL.md`.
 - **«Save my answers for future applications» viene marcada**: desmarcarla.
 - El campo de región aparece recién después de elegir el país. Las `ref` y algunos id cambian cuando la página se vuelve a dibujar.
 - Correo y LinkedIn pueden quedar vacíos con `form_input`: hacer clic en el campo, teclear y leer el valor.
-- Hasta aquí se llegó a preparar el formulario; el envío y su confirmación no se han probado.
+- Después de subir el CV, la región puede quedar vacía aunque país y ciudad estén llenos; el error solo se ve como «1 error found» en el menú lateral. Elegirla y releer los campos antes de enviar.
+- Envío probado (2026-12-23): «Submit application» envía sin vista previa y la confirmación es «Thank you for your application» en `/careers/apply/success`.
