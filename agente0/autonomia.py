@@ -328,7 +328,8 @@ def limites_por_portal(
     """En un plan se reutiliza el mismo historial para todos los portales."""
     limite, hechos = cupo_diario(intentos, compuerta, fuente, ahora)
     bloqueos = []
-    if hechos >= limite:
+    sin_limite = fuente.nombre.casefold() in {p.casefold() for p in compuerta.portales_sin_limite_diario}
+    if hechos >= limite and not sin_limite:
         bloqueos.append(f"límite diario: {hechos} de {limite} envíos hoy en {fuente.nombre}")
     espera = 0
     # B25: el riesgo de bloqueo es del portal, así que la pausa se mide contra el último intento en ese mismo portal;
@@ -400,8 +401,10 @@ def aviso(raiz: Path, nivel: int) -> list[str]:
         excepcion = fuente.nombre.casefold() in {p.casefold() for p in compuerta.siempre_aprobar_portales}
         envio = "con tu aprobación" if excepcion or MATRIZ[efectivo]["envio"] == "aprobar" else "automático"
         limite = getattr(compuerta.limites_diarios, fuente.riesgo)
+        sin_limite = fuente.nombre.casefold() in {p.casefold() for p in compuerta.portales_sin_limite_diario}
+        cupo = "sin límite diario" if sin_limite else f"hasta {limite} por día"
         lineas.append(
-            f"- {fuente.nombre} (riesgo {fuente.riesgo}): nivel {efectivo} %, envío {envio}, hasta {limite} por día"
+            f"- {fuente.nombre} (riesgo {fuente.riesgo}): nivel {efectivo} %, envío {envio}, {cupo}"
         )
     lineas.append(f"Pausa mínima entre envíos: {compuerta.pausa_minutos} minutos.")
     if compuerta.siempre_aprobar_empresas:

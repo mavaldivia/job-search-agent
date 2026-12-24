@@ -414,6 +414,17 @@ def test_el_limite_diario_por_riesgo_bloquea_el_envio_siguiente(raiz, tmp_path):
     assert not any(b.startswith("límite diario") for b in al_dia_siguiente.bloqueos)
 
 
+def test_un_portal_eximido_no_tiene_limite_diario(raiz, tmp_path):
+    configurar(raiz, 0, {"pausa_minutos": 0, "portales_sin_limite_diario": [PORTAL_ALTO]})
+    for n in range(3):
+        empresa = f"Empresa {n}"
+        id_ = vacante(raiz, n, empresa=empresa)
+        crear(raiz, empresa, f"Cargo {n}", f"https://empleos.example.com/vacante/{n}")
+        enviar(raiz, tmp_path, id_, PORTAL_ALTO)
+
+    assert evaluar(raiz, vacante(raiz, 9, empresa="Otra"), PORTAL_ALTO, JUICIOS).bloqueos == []
+
+
 def test_la_pausa_entre_envios_se_mide_por_portal(raiz, tmp_path):
     configurar(raiz, 0)
     id_ = vacante(raiz, 1)

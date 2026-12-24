@@ -837,3 +837,5 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 ## Pendientes de decisión
 
 Ninguna: D1 a D18 están cerradas (2026-11-15). Queda abierto el mecanismo de intercambio de señales de D18, que se define al construirlo, y las confirmaciones del usuario 1 de la Fase 2 en `docs/tracking/todos.md`.
+
+- Límite diario por portal: el usuario puede eximir un portal (`compuerta.portales_sin_limite_diario`), con lista vacía por defecto. La pausa entre envíos se mantiene. Se descartó subir el límite del riesgo medio, porque afectaba a todos los portales de ese riesgo.

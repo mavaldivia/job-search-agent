@@ -174,6 +174,8 @@ class Compuerta(BaseModel):
     # Aprobar el envío a mano aunque el nivel sea más alto.
     siempre_aprobar_portales: list[str] = Field(default_factory=list)
     siempre_aprobar_empresas: list[str] = Field(default_factory=list)
+    # Portales que el usuario eximió del límite diario; la pausa entre envíos sigue aplicando.
+    portales_sin_limite_diario: list[str] = Field(default_factory=list)
     # Quitar una condición de la lista la desactiva; las reglas siempre vigentes de D12 no son configurables.
     condiciones_preferencia: list[CondicionPreferencia] = Field(default_factory=lambda: list(CONDICIONES_PREFERENCIA))
     # Una condición activa con lista vacía no se cumple nunca: sin configurar, nada se envía solo.
