@@ -72,9 +72,6 @@
 
 > Objetivo: sacar la cola de vacantes que las corridas de postulación dejaron sin enviar. El detalle con empresa, enlace y lo que falta de cada una vive en `$AGENTE0_DATOS/pendientes_postulaciones.md` (privado: este repo es público).
 
-- [ ] **B57 · Reponer la fuente BancoEstado**: la URL registrada responde 404 (visto el 2026-12-28). (I:4 C:1 H:4 → 4.00)
-  - Claude: verificar el listado vigente en Trabajando.com con el navegador, proponer la URL nueva y cambiar la fuente.
-  - Usuario: confirmar la URL.
 - [ ] **B58 · Actualizar las rutas de la BNE**: el buscador pasó a `bne.gob.cl` y las URL antiguas responden 404 (visto el 2026-12-28). (I:5 C:2 H:5 → 2.50)
   - Claude: actualizar la fuente y la guía del portal, y revisar que `busqueda conocida-lote` reconozca las URL nuevas sin duplicar oportunidades.
 - [ ] **B59 · Aplicar en el ranking el levantamiento del tope por empresa**: el ranking deja en `en_espera_empresa` vacantes de empresas para las que el usuario ya levantó el tope, y se pueden pasar por alto. (I:5 C:2 H:5 → 2.50)
@@ -87,6 +84,9 @@
 - [ ] **B65 · Probar la revisión del correo en paralelo a una postulación** [dep: B63]: `revisar_correo` todavía no se ha corrido como skill. (I:5 C:2 H:5 → 2.50)
   - Claude: revisar en la próxima corrida que el subagente no interfiera con los carriles y medir su costo; ajustar la skill.
   - Usuario: lanzar la corrida.
+- [ ] **B66 · Conocer el formulario del portal nuevo de BancoEstado**: la fuente pasó a Trabajando.com y no se ha visto cómo se postula ahí. (I:3 C:2 H:4 → 1.73)
+  - Claude: en la primera vacante que pase el ranking, recorrer el formulario y anotar lo aprendido en `laborum_trabajando.md`.
+  - Usuario: iniciar sesión si el portal la pide.
 
 ### Recordatorios
 

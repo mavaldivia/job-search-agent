@@ -1,4 +1,6 @@
-# HiringRoom (portales de empleo como BancoEstado)
+# HiringRoom (portales de empleo de empresas)
+
+BancoEstado dejó HiringRoom: desde el 2026-12-28 publica en `bancoestado.trabajando.cl/trabajo-empleo` (ver `laborum_trabajando.md`; responde 502 sin navegador).
 
 - **Se postula como invitado** (2026-12-04): sin login. «Postularse» abre un popup («Bumeran» o «Completar formulario manualmente») y lleva a `hiringroom.com/jobs/get_vacancy/<id>/candidates/new`, otro dominio que el subdominio de la empresa. Tres pasos: 1 Importa CV (carga con IA, opcional), 2 Datos personales, 3 Información adicional. Cloudflare muestra «Verifying» y pasa solo.
 - **«Actualizar mi perfil» del menú no indica sesión**: es un enlace público que abre un modal pidiendo un correo.
