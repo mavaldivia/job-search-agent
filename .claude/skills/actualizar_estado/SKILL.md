@@ -31,6 +31,8 @@ python -m agente0 postulacion recompensar <id>
 
 ## 1. Identificar la postulación
 
+Si el usuario no trae una novedad concreta (pide actualizar estados o pregunta si le respondieron), ofrecer primero `revisar_correo`.
+
 1. Comprobar que `AGENTE0_DATOS` existe. Listar `postulaciones/` y leer cada `postulacion.json` con `ver`.
 2. Si el usuario nombró empresa o cargo y solo una coincide, usarla. Si hay duda, preguntar con `AskUserQuestion` mostrando empresa, cargo, estado y fecha de cada candidata. Una postulación `PREPARADA` o `ENVIO_INTENTADO` no se actualiza aquí: el envío se cierra con `postular`.
 3. Mostrar su estado actual antes de registrar nada.

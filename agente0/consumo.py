@@ -27,6 +27,7 @@ HAIKU_SOBRE_100K = (0.50, 0.625, 1, 0.05, 2.50)
 PROCESOS = (
     ("buscar vacantes (1 fuente)", r"^(Búsqueda|Buscar)"),
     ("sueldos (1 rol y mercado)", r"^(Sueldos|Investigar sueldos)"),
+    ("revisar correo", r"^Correo"),
     ("revisar CV", r"Revisor|Revisión|Revisar"),
     ("adaptar CV", r"CV adaptado|Adaptar CV"),
     ("preparar postulación", r"Carril|Preparar post|Reconocer"),

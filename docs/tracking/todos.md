@@ -28,9 +28,6 @@
 
 > Objetivo: la versión mínima que haga el flujo completo con un usuario, subiendo la autonomía de forma gradual, antes de abrir el agente a más personas. Cada ítem espera a las decisiones y confirmaciones de las que depende.
 
-- [ ] **B60 · Ver qué pasó con las postulaciones en cada portal**: revisar en LinkedIn, Laborum, Trabajando.com y Aira cuáles aparecen vistas, con CV abierto o descartadas. Si casi ninguna se abre, el problema está en el filtro o el canal; si se abren y no hay llamado, en el CV o el ajuste. (I:9 C:2 H:9 → 4.50)
-  - Claude: revisar los portales con la sesión del usuario, solo lectura, y resumir por portal con lo que se concluye y lo que no.
-  - Usuario: iniciar sesión donde haga falta y contar lo que haya llegado por correo.
 - [ ] **B61 · Postular menos y mejor** [dep: B60]: enviar solo a vacantes con 60 o más en «quiero» y en «tengo», y en cada una escribirle a alguien de la empresa. (I:8 C:3 H:6 → 2.31)
   - Claude: simular el cambio de umbrales antes de aplicarlo y redactar el mensaje de cada contacto.
   - Usuario: aprobar los umbrales y cada mensaje antes de enviarlo.
@@ -83,6 +80,13 @@
 - [ ] **B59 · Aplicar en el ranking el levantamiento del tope por empresa**: el ranking deja en `en_espera_empresa` vacantes de empresas para las que el usuario ya levantó el tope, y se pueden pasar por alto. (I:5 C:2 H:5 → 2.50)
   - Claude: guardar el levantamiento en la configuración del usuario y que `ranking` y `autonomia evaluar` lo lean de ahí, con prueba.
   - Usuario: nada.
+
+- [ ] **B64 · Cerrar los pasos que se pidieron por correo**: la revisión encontró formularios o datos pedidos en algunas postulaciones sin saber si se completaron. (I:6 C:2 H:4 → 2.45)
+  - Claude: verificar en cada portal si siguen pendientes y anotar en `accionables` lo que falte. El detalle está en `$AGENTE0_DATOS/medicion/`.
+  - Usuario: decidir si completa los que sigan abiertos.
+- [ ] **B65 · Probar la revisión del correo en paralelo a una postulación** [dep: B63]: `revisar_correo` todavía no se ha corrido como skill. (I:5 C:2 H:5 → 2.50)
+  - Claude: revisar en la próxima corrida que el subagente no interfiera con los carriles y medir su costo; ajustar la skill.
+  - Usuario: lanzar la corrida.
 
 ### Recordatorios
 

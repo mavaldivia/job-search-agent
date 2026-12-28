@@ -18,6 +18,10 @@ Rigen las reglas de `CLAUDE.md` en cada etapa. Usa `python -m agente0` en el per
 - El RUT y otros documentos de identidad los escribe solo el usuario y se omiten de la instantánea. Nunca avanzar un paso que guarde datos sin los permisos correspondientes.
 - Antes del envío exige vigencia de hoy, revisión del CV, respuestas documentadas, cupos, pausa y aprobación según el portal. Una lectura previa nunca autoriza enviar.
 
+## Al partir
+
+Lanza en paralelo la revisión del correo (`../revisar_correo/SKILL.md`, «En paralelo al postular»), una sola vez por corrida: si ya la lanzó `postular100` o `postula_sin_buscar100`, o eres un subagente, no la lances.
+
 ## Ruta de una vacante
 
 Lee estos archivos de la carpeta de la skill solo al llegar a cada etapa. Si hay un bloqueo, detente y reporta la causa.

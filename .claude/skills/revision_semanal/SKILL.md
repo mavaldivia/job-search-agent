@@ -9,6 +9,8 @@ Diseño: B12 (revisión semanal de lo enviado), D16 (recompensa y recomendación
 
 ## Pasos
 
+Antes del paso 1, correr `revisar_correo` para que el resumen incluya lo que llegó por correo (si el usuario no está o no quiere, seguir y decir que el correo no se revisó).
+
 1. `python -m agente0 resumen semanal` (sin fechas: desde el día siguiente a la última revisión hasta hoy; con `desde hasta` para otro período). Mostrar en este orden, breve:
    - Nivel de autonomía actual y los cambios del período (`cambios_de_autonomia`).
    - Lo enviado: cuántas y por portal; cuántas salieron `automatico` y cuántas con aprobación del usuario (`aprobado`). Una tabla con empresa, cargo, portal, fecha, nivel efectivo y resolución.

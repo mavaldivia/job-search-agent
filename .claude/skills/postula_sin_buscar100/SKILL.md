@@ -16,6 +16,8 @@ Qué no hace: no corre `actualizar_postulaciones_potenciales`, no consulta fuent
 3. Mostrar completo `python -m agente0 autonomia aviso 100` y pedir confirmación con `AskUserQuestion` (autocontenida), diciendo la fecha del ranking (`ranking` de `carriles`) y cuántas vacantes entran. Invocar el comando no es la confirmación: se pide en cada corrida. Si no confirma, ofrecer la corrida al nivel previo o terminar.
 4. `python -m agente0 configuracion editar` con `{"cambios": {"autonomia": 100}, "confirmacion": "<sus palabras> (/postula_sin_buscar100, solo esta corrida; al terminar vuelve a <nivel previo> %)"}`.
 
+Con el nivel activo, lanza en paralelo la revisión del correo (`../revisar_correo/SKILL.md`, «En paralelo al postular») y sigue sin esperarla.
+
 ## 2. Postular
 
 Con el nuevo nivel activo, vuelve a calcular `python -m agente0 carriles` sobre el ranking vigente. Sigue `postular` §6, `carriles.md` y `prechequeo.md`. Delega solo las vacantes que `carriles prechequeo --observaciones` marque `lista`, de a una por portal. Carga `adaptar_cv` solo si hace falta después de los controles. Respeta el nivel efectivo del portal.

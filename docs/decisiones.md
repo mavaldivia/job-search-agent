@@ -834,6 +834,13 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 - **Elegido**: `PREPARADA` → `FINALIZADA` solo con resultado `retirada`, para las vacantes que el usuario descarta o que cierran antes del envío. Así dejan de contar en el tope de dos por empresa. No cuenta como envío en la medición (no tiene fecha de postulación). Confirmado por el usuario 1.
 - **Descartado**: dejarlas en `PREPARADA`, porque bloqueaban cupo sin razón.
 
+## 2026-12-28 — Revisión del correo como skill (`revisar_correo`)
+
+- **Elegido**: skill de solo lectura sobre la extensión de Chrome, enganchada a la operación 3 y al inicio de la revisión semanal. Las cuentas autorizadas y la fecha de última revisión quedan en `$AGENTE0_DATOS/correo.md`. Nada se registra sin confirmación.
+- **Descartado por ahora**: revisar el correo cada vez que se abre el menú (gasta mucho en cada apertura) y un recordatorio propio en el código (la revisión semanal ya da la cadencia).
+- **Ampliado el mismo día** (pedido del usuario 1): también corre en un subagente en paralelo al partir `postular`, `postular100` y `postula_sin_buscar100`, solo lectura; el registro se confirma al cierre.
+- **Para reabrir**: si un contacto de entrevista se ve tarde, o si el subagente encarece demasiado las corridas.
+
 ## Pendientes de decisión
 
 Ninguna: D1 a D18 están cerradas (2026-11-15). Queda abierto el mecanismo de intercambio de señales de D18, que se define al construirlo, y las confirmaciones del usuario 1 de la Fase 2 en `docs/tracking/todos.md`.

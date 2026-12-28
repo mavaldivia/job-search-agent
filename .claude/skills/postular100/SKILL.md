@@ -15,6 +15,8 @@ Diseño: D12 y la decisión del 2026-11-26 sobre `/postular100` en `docs/decisio
 2. Mostrar completo `python -m agente0 autonomia aviso 100` y pedir confirmación con `AskUserQuestion` (autocontenida). Invocar el comando no es la confirmación: se pide en cada corrida. Si no confirma, ofrecer la corrida al nivel previo o terminar.
 3. `python -m agente0 configuracion editar` con `{"cambios": {"autonomia": 100}, "confirmacion": "<sus palabras> (/postular100, solo esta corrida; al terminar vuelve a <nivel previo> %)"}`.
 
+Con el nivel activo, lanza en paralelo la revisión del correo (`../revisar_correo/SKILL.md`, «En paralelo al postular») y sigue sin esperarla.
+
 ## 2. Actualizar la búsqueda
 
 Skill `actualizar_postulaciones_potenciales`, con un subagente por fuente (`coordinar.md` §7) y el ranking al final. La investigación de sueldos corre solo si un rango venció y la de términos solo si su recordatorio está vencido y el usuario la acepta. Se saltan las fuentes o portales que el usuario o `docs/tracking/todos.md` tengan en pausa.
