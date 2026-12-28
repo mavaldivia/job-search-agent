@@ -14,3 +14,5 @@ Lecciones de postular en portales de grandes empresas hechos con esta plataforma
 - **`/list_applications` lista también postulaciones de otras vías** (2026-12-21): la sesión de Aira de una empresa puede mostrar postulaciones hechas por el usuario a mano o antes de que existiera la planilla, y esas pueden no estar en `postulaciones.csv`. `tope_por_empresa` solo ve la planilla, así que contarlas contra la regla 11 antes de adaptar el CV; si ya hay dos, la vacante se detiene sin pulsar «POSTULAR» y las ajenas a la planilla se informan para registrarlas.
 
 - Envío que no queda: a veces el primer clic en «Enviar postulación» muestra carga o «Pruebas completadas» y la oferta sigue en «Pendiente información». Confirmar siempre en «Mis postulaciones»; cada reintento consume el límite diario del portal.
+
+- Desde Muévete, «Postular como Trabajador de Grupo Falabella» pide marcar términos y abre un acceso corporativo aparte (lo ingresa el usuario) antes de llegar al formulario de Aira. Registrar la postulación con la URL de la oportunidad, no la de Muévete, para que el ID coincida.

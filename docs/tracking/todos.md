@@ -66,6 +66,15 @@
 
 > Objetivo: sacar la cola de vacantes que las corridas de postulación dejaron sin enviar. El detalle con empresa, enlace y lo que falta de cada una vive en `$AGENTE0_DATOS/pendientes_postulaciones.md` (privado: este repo es público).
 
+- [ ] **B57 · Reponer la fuente BancoEstado**: la URL registrada responde 404 (visto el 2026-12-28). (I:4 C:1 H:4 → 4.00)
+  - Claude: verificar el listado vigente en Trabajando.com con el navegador, proponer la URL nueva y cambiar la fuente.
+  - Usuario: confirmar la URL.
+- [ ] **B58 · Actualizar las rutas de la BNE**: el buscador pasó a `bne.gob.cl` y las URL antiguas responden 404 (visto el 2026-12-28). (I:5 C:2 H:5 → 2.50)
+  - Claude: actualizar la fuente y la guía del portal, y revisar que `busqueda conocida-lote` reconozca las URL nuevas sin duplicar oportunidades.
+- [ ] **B59 · Aplicar en el ranking el levantamiento del tope por empresa**: el ranking deja en `en_espera_empresa` vacantes de empresas para las que el usuario ya levantó el tope, y se pueden pasar por alto. (I:5 C:2 H:5 → 2.50)
+  - Claude: guardar el levantamiento en la configuración del usuario y que `ranking` y `autonomia evaluar` lo lean de ahí, con prueba.
+  - Usuario: nada.
+
 ### Recordatorios
 
 > Recordatorios de D15 que están vencidos, anotados como ítems el 2026-12-22. Al cerrar cada uno se registra su reloj (`python -m agente0 recordatorio operacion <caso>`).
