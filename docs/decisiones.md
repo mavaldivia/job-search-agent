@@ -2,6 +2,24 @@
 
 Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo descartado sin un motivo nuevo.
 
+## 2026-12-30 — B33, mitad de sueldos: Haiku y Sonnet
+
+- **Diseño**: mismo rol (Data & AI Product), mercado (Chile) y tres niveles, mismo prompt, solo `WebSearch` y `WebFetch`, sin datos del usuario. Fuentes citadas abiertas después con Firecrawl.
+
+| Brazo | USD | Duración | Herramientas | Niveles con cifra | Fuentes comprobadas |
+|---|---|---|---|---|---|
+| Haiku | 0,02 | 105 s | 20 | 2 de 3 (sin Manager) | 2 de 2 dicen lo citado |
+| Sonnet | 0,38 | 126 s | 37 | 3 de 3 | 6 de 7; la séptima no muestra la cifra (la tomó del extracto del buscador tras un 403, y lo declaró) |
+
+- **Veredicto**: Haiku no cumple «rangos consistentes»: un solo dato por nivel, mezcla bruto y líquido, deja Lead (6,15 M líquido) sobre Head (5,37 M bruto, de un cargo genérico) y no halla Manager. Sonnet da rangos crecientes, pero con proxies; su confianza «alta» es en la práctica media o baja.
+- **Decidido**: sin cambio de modelo, porque el criterio fijado no se cumplió. La tabla de sueldos no se tocó.
+- **Límites**: una corrida por brazo, un rol y un mercado.
+
+## 2026-12-30 — B38: contraste de la web de Get on Board con la API
+
+- **Contraste**: primera página de 4 categorías (93 avisos) contra la descarga completa de la API (634). Un aviso vivo de la web no aparece en la API, ni en el listado de su categoría ni en la búsqueda. La causa está del lado del portal.
+- **Alcance**: el aviso es de nivel inferior al objetivo, así que no cumple la condición de reabrir. No se agrega lectura de la web: el `robots.txt` veta rastreadores de Anthropic y la ganancia medida es chica.
+
 ## 2026-12-06 — B36: prueba de compactación anticipada a 200 k
 
 - **Contexto**: la condición de B36 se cumple: de las últimas 15 sesiones, 5 pasaron de 200 k de contexto (209 a 308 k). Ahorro bruto máximo estimado ~9 % (2026-11-25); riesgo de perder detalle a mitad de una postulación.
