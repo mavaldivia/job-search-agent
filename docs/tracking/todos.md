@@ -83,7 +83,6 @@
   - Claude: correr `/investigar_cv` y proponer los cambios al CV base.
   - Usuario: aprobar los cambios.
   - Skills: `/firecrawl` para leer en vivo las buenas prácticas de CV.
-- [ ] **B55 · Renovar los términos de búsqueda**: última renovación el 2026-12-07 (ventana de 15 días). (I:5 C:3 H:5 → 1.67)
-  - Claude: correr `/investigar_terminos` y proponer términos nuevos y los que rinden poco.
-  - Estado (2027-01-02): el usuario 1 autorizó sumar los términos nuevos sin confirmarlos uno a uno, sin labor suya pendiente. Solo se suma: los que rinden poco quedan propuestos, no se quitan. Lo sumado se lista al cerrar para que lo revise.
-  - Skills: `/firecrawl` (`firecrawl-search`) para ver cómo nombran los portales los cargos.
+- [ ] **B69 · Decidir qué términos de búsqueda retirar**: separado de B55. La renovación del 2027-01-02 dejó 42 términos sin ninguna vacante nueva; no se quitó ninguno. (I:3 C:1 H:3 → 3.00)
+  - Claude: listarlos con su número de consultas, apartar los cargos de prioridad alta y marcar como retirados los que apruebe.
+  - Usuario: elegir cuáles se retiran.
