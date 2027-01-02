@@ -31,9 +31,6 @@
 - [ ] **B70 · Escribirle a alguien de cada empresa postulada** [dep: B61]: un mensaje por cada vacante que pase el umbral. (I:7 C:2 H:5 → 2.96)
   - Claude: redactar el mensaje de cada contacto.
   - Usuario: aprobar cada mensaje antes de enviarlo.
-- [ ] **B62 · Preparar la entrada por la empresa actual del usuario**: listar las áreas y vacantes afines de su grupo y qué contar en cada conversación. (I:8 C:2 H:6 → 3.46)
-  - Claude: dejar el documento en `$AGENTE0_DATOS` (privado: el nombre de la empresa no va en lo versionado), con lo que salga de sus datos y de fuentes públicas, sin contactar a nadie ni postular.
-  - Estado (2027-01-02): el usuario aprobó prepararlo sin él. A quién hablarle y la conversación se separaron en B71.
 - [ ] **B71 · Conversar con quien lidera el área elegida** [dep: B62]: además del formulario. (I:8 C:1 H:5 → 6.32)
   - Usuario: elegir a quién hablarle y tener la conversación.
 - [ ] **B12 · Postulaciones con autonomía alta del usuario 1** [dep: B11, B9]: Subir su nivel de forma gradual hasta el que confirmó en U4, con revisión semanal de lo enviado. El nivel estuvo en 50 % desde el 2026-11-19 (el usuario lo bajó de 75 a 50 %) y el 2026-11-22 lo subió otra vez a 75 %: las vacantes del Top salen solas dentro de los límites diarios por portal y de las condiciones, y LinkedIn sigue con tope de 50 %. Desde el 2026-11-20 el Top diario es de 15 y el umbral de match ya no es condición de auto-envío (decisión del usuario 1 al cerrar B18). (I:9 C:3 H:7 → 2.65)

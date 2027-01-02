@@ -75,6 +75,8 @@
   - Cerrado el 2027-01-02: `investigar_terminos` con tres subagentes; 5 términos sumados a I8 y a `busquedas/terminos.json` (111), con la autorización del usuario 1 de no confirmarlos uno a uno; ninguno retirado. Reloj `terminos` reiniciado. La muestra fue chica (LinkedIn, Indeed, Laborum y Computrabajo no se leyeron por la web) y no se usó `/firecrawl`.
 - [x] **B69 · Decidir qué términos de búsqueda retirar**: separado de B55. (I:3 C:1 H:3 → 3.00)
   - Cerrado el 2027-01-02: listados los 42 términos sin vacantes nuevas; el usuario 1 decidió no retirar ninguno. Se vuelve a mirar en la próxima renovación.
+- [x] **B62 · Preparar la entrada por la empresa actual del usuario**: listar las áreas y vacantes afines de su grupo y qué contar en cada conversación.
+  - Cerrado el 2027-01-02: documento en `$AGENTE0_DATOS/entrada_grupo_actual.md` con las áreas afines en orden, las vacantes registradas, qué contar y qué no decir, y lo que falta que el usuario confirme antes de conversar. La web pública dio poco: sin vacantes vigentes ni responsables de área confirmados. La conversación sigue en B71.
 
 ### Eficiencia — gasto por tipo de proceso
 
