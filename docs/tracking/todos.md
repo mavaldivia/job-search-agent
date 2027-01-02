@@ -28,10 +28,9 @@
 
 > Objetivo: la versión mínima que haga el flujo completo con un usuario, subiendo la autonomía de forma gradual, antes de abrir el agente a más personas. Cada ítem espera a las decisiones y confirmaciones de las que depende.
 
-- [ ] **B68 · Simular el umbral 60/60 antes de aplicarlo** [dep: B60]: cuántas vacantes del ranking vigente pasarían con 60 o más en «quiero» y en «tengo» y cuáles cambiarían de destino, sin cambiar la configuración. Separado de B61. (I:7 C:2 H:6 → 3.24)
-  - Claude: simular con lo que ya trae `actualizar_configuracion` (B16), sin aplicar nada. El detalle con empresas va a `$AGENTE0_DATOS`; en el repo, solo conteos sin datos del usuario.
 - [ ] **B61 · Postular menos y mejor** [dep: B60, B68]: enviar solo a vacantes con 60 o más en «quiero» y en «tengo», y en cada una escribirle a alguien de la empresa. (I:8 C:3 H:6 → 2.31)
   - Claude: redactar el mensaje de cada contacto (la simulación se separó en B68).
+  - Estado (2027-01-02): B68 cerrada. Con 60/60 pasan 3 de las 12 vacantes del ranking vigente. Cambiar solo los umbrales no cambia ningún destino: para aplicarlo hay que sumar además la condición `umbral_match`, que no rige al 100 % (las corridas `/postular100` no la respetarían). Falta que el usuario apruebe los umbrales y cómo tratar esas corridas.
   - Usuario: aprobar los umbrales y cada mensaje antes de enviarlo.
 - [ ] **B62 · Partir por la empresa actual del usuario**: priorizar las vacantes de su grupo y conversar con quien lidera el área, además del formulario. (I:8 C:2 H:6 → 3.46)
   - Claude: listar las áreas y vacantes afines y preparar qué contar en cada conversación.
