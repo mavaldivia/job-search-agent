@@ -28,8 +28,10 @@
 
 > Objetivo: la versión mínima que haga el flujo completo con un usuario, subiendo la autonomía de forma gradual, antes de abrir el agente a más personas. Cada ítem espera a las decisiones y confirmaciones de las que depende.
 
-- [ ] **B61 · Postular menos y mejor** [dep: B60]: enviar solo a vacantes con 60 o más en «quiero» y en «tengo», y en cada una escribirle a alguien de la empresa. (I:8 C:3 H:6 → 2.31)
-  - Claude: simular el cambio de umbrales antes de aplicarlo y redactar el mensaje de cada contacto.
+- [ ] **B68 · Simular el umbral 60/60 antes de aplicarlo** [dep: B60]: cuántas vacantes del ranking vigente pasarían con 60 o más en «quiero» y en «tengo» y cuáles cambiarían de destino, sin cambiar la configuración. Separado de B61. (I:7 C:2 H:6 → 3.24)
+  - Claude: simular con lo que ya trae `actualizar_configuracion` (B16), sin aplicar nada. El detalle con empresas va a `$AGENTE0_DATOS`; en el repo, solo conteos sin datos del usuario.
+- [ ] **B61 · Postular menos y mejor** [dep: B60, B68]: enviar solo a vacantes con 60 o más en «quiero» y en «tengo», y en cada una escribirle a alguien de la empresa. (I:8 C:3 H:6 → 2.31)
+  - Claude: redactar el mensaje de cada contacto (la simulación se separó en B68).
   - Usuario: aprobar los umbrales y cada mensaje antes de enviarlo.
 - [ ] **B62 · Partir por la empresa actual del usuario**: priorizar las vacantes de su grupo y conversar con quien lidera el área, además del formulario. (I:8 C:2 H:6 → 3.46)
   - Claude: listar las áreas y vacantes afines y preparar qué contar en cada conversación.
@@ -61,7 +63,7 @@
 - [ ] **B38 · Revisión de cobertura de la búsqueda por código en uso real** [dep: B37]: por ahora se asume que funciona bien y se sigue usando (usuario 1, 2026-11-30). El costo ya cumplió el criterio (corrida diaria de las cuatro fuentes entre 0,33 y 0,38 USD, contra una mediana de 1,12) y el contraste del 2026-11-30 en Get on Board no halló vacantes fuera del recorrido por categorías. Falta solo que en uso real no aparezca una vacante afín del portal que el listado no traiga. (I:6 C:2 H:7 → 3.24)
   - Claude: si aparece una, revisar por qué quedó fuera.
   - Avance 2026-12-30: contraste de la primera página web de 4 categorías contra la API: 1 de 93 avisos no lo entrega la API (ni listado ni búsqueda), de nivel inferior al objetivo, así que no cumple la condición de reabrir (ver `decisiones.md`).
-  - Usuario: avisar si ve en el portal una vacante afín que no haya salido.
+  - Estado (2027-01-02): el usuario 1 decidió cerrarlo con lo ya verificado, sin labor suya pendiente; se reabre solo si ve en el portal una vacante afín que no haya salido. Claude: cerrar, mover a `done.md` y dejar en `decisiones.md` esa condición de reapertura.
   - Skills: `/firecrawl` (`firecrawl-map`, `firecrawl-scrape`) para listar las vacantes públicas de Get on Board y contrastarlas con lo que trajo la búsqueda por código; lo que falte se revisa por qué quedó fuera.
 ### Postulaciones
 
@@ -89,5 +91,5 @@
   - Skills: `/firecrawl` para leer en vivo las buenas prácticas de CV.
 - [ ] **B55 · Renovar los términos de búsqueda**: última renovación el 2026-12-07 (ventana de 15 días). (I:5 C:3 H:5 → 1.67)
   - Claude: correr `/investigar_terminos` y proponer términos nuevos y los que rinden poco.
-  - Usuario: confirmar los términos.
+  - Estado (2027-01-02): el usuario 1 autorizó sumar los términos nuevos sin confirmarlos uno a uno, sin labor suya pendiente. Solo se suma: los que rinden poco quedan propuestos, no se quitan. Lo sumado se lista al cerrar para que lo revise.
   - Skills: `/firecrawl` (`firecrawl-search`) para ver cómo nombran los portales los cargos.
