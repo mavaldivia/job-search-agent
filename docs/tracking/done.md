@@ -80,6 +80,8 @@
 - [x] **B35 · Una operación por sesión**: `consumo envios` midió 20 envíos (15 en sesión larga, 5 limpios con la etapa partiendo bajo 80 k): la limpia cuesta más por envío (1,48 contra 0,90 USD, 40 turnos contra 22) y solo 7 % menos por turno, lejos del 25 % exigido. Se descarta proponer `/clear` por operación; `CLAUDE.md` conserva solo la propuesta tras una pausa de más de una hora (2026-12-06, ver `docs/decisiones.md`).
 - [x] **B36 · Compactación anticipada** [dep: B35]: `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` en `.claude/settings.local.json` se mantiene (2026-12-12): el costo por turno del principal bajó 18 % (0,0406 a 0,0332 USD, contra el 5 % exigido) y no hubo pasos repetidos ni envíos duplicados tras compactar, solo relecturas del `SKILL.md` o del perfil. Se reabre si hay pérdida de detalle a mitad de una postulación (ver `docs/decisiones.md`).
 - [x] **B33 · Comparación Haiku / Sonnet en investigación web sin sesión**: corrida en términos (2026-12-05) y en sueldos (2026-12-30). Haiku cuesta una fracción pero no cumple el criterio en ninguna de las dos; no cambia el modelo (ver `decisiones.md`).
+- [x] **B38 · Revisión de cobertura de la búsqueda por código en uso real** [dep: B37]: el costo cumplió el criterio (corrida diaria de las cuatro fuentes entre 0,33 y 0,38 USD, contra una mediana de 1,12) y los contrastes en Get on Board (2026-11-30 y 2026-12-30) no hallaron vacantes afines fuera del listado.
+  - Cerrado el 2027-01-02: el usuario 1 lo dio por cerrado con lo ya verificado; la condición de reapertura quedó en `docs/decisiones.md`.
 
 ### Transversal
 

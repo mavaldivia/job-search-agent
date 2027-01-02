@@ -15,6 +15,11 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 - **Decidido**: sin cambio de modelo, porque el criterio fijado no se cumplió. La tabla de sueldos no se tocó.
 - **Límites**: una corrida por brazo, un rol y un mercado.
 
+## 2027-01-02 — B38: cierre de la revisión de cobertura
+
+- **Decidido** (usuario 1): cerrar con lo ya verificado (costo bajo el criterio y contrastes del 2026-11-30 y 2026-12-30), sin esperar más uso real.
+- **Condición para reabrir**: el usuario ve en un portal con búsqueda por código una vacante afín que no haya salido.
+
 ## 2026-12-30 — B38: contraste de la web de Get on Board con la API
 
 - **Contraste**: primera página de 4 categorías (93 avisos) contra la descarga completa de la API (634). Un aviso vivo de la web no aparece en la API, ni en el listado de su categoría ni en la búsqueda. La causa está del lado del portal.

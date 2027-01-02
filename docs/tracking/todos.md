@@ -60,11 +60,8 @@
 
 > Objetivo: bajar el costo por proceso sin perder calidad. Línea base en `docs/tracking/consumo.md`. Cada prueba fija su criterio antes de correr y nada cambia de modelo o de comportamiento sin la aprobación del usuario 1.
 
-- [ ] **B38 · Revisión de cobertura de la búsqueda por código en uso real** [dep: B37]: por ahora se asume que funciona bien y se sigue usando (usuario 1, 2026-11-30). El costo ya cumplió el criterio (corrida diaria de las cuatro fuentes entre 0,33 y 0,38 USD, contra una mediana de 1,12) y el contraste del 2026-11-30 en Get on Board no halló vacantes fuera del recorrido por categorías. Falta solo que en uso real no aparezca una vacante afín del portal que el listado no traiga. (I:6 C:2 H:7 → 3.24)
-  - Claude: si aparece una, revisar por qué quedó fuera.
-  - Avance 2026-12-30: contraste de la primera página web de 4 categorías contra la API: 1 de 93 avisos no lo entrega la API (ni listado ni búsqueda), de nivel inferior al objetivo, así que no cumple la condición de reabrir (ver `decisiones.md`).
-  - Estado (2027-01-02): el usuario 1 decidió cerrarlo con lo ya verificado, sin labor suya pendiente; se reabre solo si ve en el portal una vacante afín que no haya salido. Claude: cerrar, mover a `done.md` y dejar en `decisiones.md` esa condición de reapertura.
-  - Skills: `/firecrawl` (`firecrawl-map`, `firecrawl-scrape`) para listar las vacantes públicas de Get on Board y contrastarlas con lo que trajo la búsqueda por código; lo que falte se revisa por qué quedó fuera.
+> Sin pendientes (2027-01-02): B38 cerrada, ver `done.md` y `decisiones.md`.
+
 ### Postulaciones
 
 > Objetivo: sacar la cola de vacantes que las corridas de postulación dejaron sin enviar. El detalle con empresa, enlace y lo que falta de cada una vive en `$AGENTE0_DATOS/pendientes_postulaciones.md` (privado: este repo es público).
