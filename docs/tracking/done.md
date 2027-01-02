@@ -68,9 +68,9 @@
 - [x] **B60 · Ver qué pasó con las postulaciones en cada portal** (2026-12-28): revisados en solo lectura los portales que muestran estado y el correo. Hay aperturas en algunos portales y ninguna visible en otros, sin contactos; el resultado no permite culpar a una sola causa y B61 sigue vigente. Detalle en `$AGENTE0_DATOS/medicion/`.
 - [x] **B63 · Skill para revisar el correo, enganchada al flujo** (2026-12-28): `revisar_correo` busca respuestas en bandeja y correo no deseado, en solo lectura, y registra solo lo confirmado. La llaman `actualizar_estado` y `revision_semanal`, y corre en paralelo al partir cualquier postulación. Aún no se ha corrido como skill.
 - [x] **B68 · Simular el umbral 60/60 antes de aplicarlo** (2027-01-02): con `simulacion`, sin cambiar la configuración. Del ranking vigente (12 vacantes) pasan 3 con 60 o más en «quiero» y en «tengo». Solo bajar los umbrales no cambia ningún destino; si además se exige `umbral_match` para el auto-envío, una vacante del ranking pasa de automática a aprobación, y de las 3 que pasan queda 1 automática y 2 en aprobación.
+  - Cerrado el 2027-01-02: detalle por vacante en `$AGENTE0_DATOS/medicion/simulacion_umbral_60_60.md`; en el repo solo los conteos.
 - [x] **B55 · Renovar los términos de búsqueda**: última renovación anotada en el ítem el 2026-12-07 (ventana de 15 días); el reloj marcaba el 2026-12-22. (I:5 C:3 H:5 → 1.67)
   - Cerrado el 2027-01-02: `investigar_terminos` con tres subagentes; 5 términos sumados a I8 y a `busquedas/terminos.json` (111), con la autorización del usuario 1 de no confirmarlos uno a uno; ninguno retirado. Reloj `terminos` reiniciado. La muestra fue chica (LinkedIn, Indeed, Laborum y Computrabajo no se leyeron por la web) y no se usó `/firecrawl`.
-  - Cerrado el 2027-01-02: detalle por vacante en `$AGENTE0_DATOS/medicion/simulacion_umbral_60_60.md`; en el repo solo los conteos.
 
 ### Eficiencia — gasto por tipo de proceso
 
