@@ -71,6 +71,8 @@
   - Cerrado el 2027-01-02: detalle por vacante en `$AGENTE0_DATOS/medicion/simulacion_umbral_60_60.md`; en el repo solo los conteos.
 - [x] **B55 · Renovar los términos de búsqueda**: última renovación anotada en el ítem el 2026-12-07 (ventana de 15 días); el reloj marcaba el 2026-12-22. (I:5 C:3 H:5 → 1.67)
   - Cerrado el 2027-01-02: `investigar_terminos` con tres subagentes; 5 términos sumados a I8 y a `busquedas/terminos.json` (111), con la autorización del usuario 1 de no confirmarlos uno a uno; ninguno retirado. Reloj `terminos` reiniciado. La muestra fue chica (LinkedIn, Indeed, Laborum y Computrabajo no se leyeron por la web) y no se usó `/firecrawl`.
+- [x] **B69 · Decidir qué términos de búsqueda retirar**: separado de B55. (I:3 C:1 H:3 → 3.00)
+  - Cerrado el 2027-01-02: listados los 42 términos sin vacantes nuevas; el usuario 1 decidió no retirar ninguno. Se vuelve a mirar en la próxima renovación.
 
 ### Eficiencia — gasto por tipo de proceso
 
