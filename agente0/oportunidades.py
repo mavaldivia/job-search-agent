@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from agente0.datos import cargar_configuracion
 from agente0.esquemas import FiltroExcluyente
-from agente0.ids import id_postulacion
+from agente0.ids import id_existente, id_postulacion
 
 Estado = Literal["POTENCIAL", "EN_POSTULACION", "CERRADO", "DESCARTADO"]
 TipoEvento = Literal[
@@ -96,6 +96,7 @@ class Evaluacion(BaseModel):
     criterios: dict[str, PuntajeCriterio]
     filtros: dict[FiltroExcluyente, ResultadoFiltro]
     brecha_principal: str = Field(min_length=1)
+    familia: str | None = Field(default=None, min_length=1)
 
 
 class Oportunidad(BaseModel):
@@ -177,6 +178,7 @@ def registrar(
 ) -> Oportunidad:
     """Alta o actualización idempotente. La `url` es la oficial (D10): de ella sale el ID que usará la postulación."""
     id_ = id_postulacion(empresa, cargo, url)
+    id_ = id_existente(_carpeta(raiz, id_).parent, id_, url, "oportunidad.json")
     carpeta = _carpeta(raiz, id_)
     nueva_vigencia = Vigencia.model_validate(vigencia)
     nuevas_fuentes = [Fuente.model_validate(f) for f in fuentes or []]
@@ -249,6 +251,7 @@ def evaluar(
     brecha_principal: str,
     forzar: bool = False,
     fecha: date | None = None,
+    familia: str | None = None,
 ) -> Oportunidad:
     """D11, estabilidad: si el texto de la publicación no cambió, el puntaje guardado no cambia. `forzar` es para
     cuando cambió el perfil del usuario y la misma publicación debe puntuarse de nuevo."""
@@ -257,7 +260,12 @@ def evaluar(
         raise OportunidadError(f"{id_}: está {actual.estado}; solo se evalúa una vacante POTENCIAL.")
     huella = _huella(publicacion)
     if actual.evaluacion and actual.evaluacion.huella == huella and not forzar:
-        return actual
+        if familia is None or familia == actual.evaluacion.familia:
+            return actual
+        evaluacion = Evaluacion.model_validate({**actual.evaluacion.model_dump(), "familia": familia})
+        oportunidad = actual.model_copy(update={"evaluacion": evaluacion})
+        _guardar(_carpeta(raiz, id_), oportunidad, Evento(tipo="EVALUADA", estado=actual.estado, detalle="familia actualizada"))
+        return oportunidad
 
     evaluacion = Evaluacion(
         fecha=fecha or date.today(),
@@ -265,6 +273,7 @@ def evaluar(
         criterios=criterios,
         filtros=filtros,
         brecha_principal=brecha_principal,
+        familia=familia or (actual.evaluacion.familia if actual.evaluacion else None),
     )
     _validar_contra_configuracion(raiz, id_, evaluacion)
     oportunidad = actual.model_copy(update={"evaluacion": evaluacion})

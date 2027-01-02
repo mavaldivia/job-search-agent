@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from agente0 import fuentes
 from agente0.autonomia import AutonomiaError, Juicios, SolicitudEnvio, evaluar, preparar_envio
+from agente0.configuracion import editar
 from agente0.datos import ARCHIVO_CONFIGURACION, ENV_VAR, REPO, crear_estructura
 from agente0.esquemas import Configuracion
 from agente0.oportunidades import evaluar as evaluar_vacante
@@ -541,3 +542,14 @@ def test_cli_evalua_la_compuerta_con_los_juicios_del_agente(raiz):
     assert resultado.returncode == 0, resultado.stderr
     decision = json.loads(resultado.stdout)
     assert (decision["nivel_efectivo"], decision["acciones"]["envio"], decision["bloqueos"]) == (75, "automatico", [])
+
+
+def test_el_tope_levantado_en_la_configuracion_no_pide_repetirlo_en_los_juicios(raiz):
+    ids_ = [vacante(raiz, n, empresa="Acme") for n in (1, 2, 3)]
+    for n, id_ in enumerate(ids_[:2], start=1):
+        crear(raiz, "Acme", f"Cargo {n}", f"https://portal.example.com/previa-{n}")
+    assert estado(evaluar(raiz, ids_[2], PORTAL_BAJO, JUICIOS), "tope_por_empresa") == "no_cumple"
+
+    editar(raiz, {"compuerta": {"empresas_sin_tope": {"ACME": "sin limite en Acme"}}})
+
+    assert estado(evaluar(raiz, ids_[2], PORTAL_BAJO, JUICIOS), "tope_por_empresa") == "cumple"

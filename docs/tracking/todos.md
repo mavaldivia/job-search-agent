@@ -67,21 +67,14 @@
 
 > Objetivo: sacar la cola de vacantes que las corridas de postulación dejaron sin enviar. El detalle con empresa, enlace y lo que falta de cada una vive en `$AGENTE0_DATOS/pendientes_postulaciones.md` (privado: este repo es público).
 
-- [ ] **B58 · Actualizar las rutas de la BNE**: el buscador pasó a `bne.gob.cl` y las URL antiguas responden 404 (visto el 2026-12-28). (I:5 C:2 H:5 → 2.50)
-  - Claude: actualizar la fuente y la guía del portal, y revisar que `busqueda conocida-lote` reconozca las URL nuevas sin duplicar oportunidades.
-- [ ] **B59 · Aplicar en el ranking el levantamiento del tope por empresa**: el ranking deja en `en_espera_empresa` vacantes de empresas para las que el usuario ya levantó el tope, y se pueden pasar por alto. (I:5 C:2 H:5 → 2.50)
-  - Claude: guardar el levantamiento en la configuración del usuario y que `ranking` y `autonomia evaluar` lo lean de ahí, con prueba.
-  - Usuario: nada.
-
-- [ ] **B64 · Cerrar los pasos que se pidieron por correo**: la revisión encontró formularios o datos pedidos en algunas postulaciones sin saber si se completaron. (I:6 C:2 H:4 → 2.45)
-  - Claude: verificar en cada portal si siguen pendientes y anotar en `accionables` lo que falte. El detalle está en `$AGENTE0_DATOS/medicion/`.
-  - Usuario: decidir si completa los que sigan abiertos.
 - [ ] **B65 · Probar la revisión del correo en paralelo a una postulación** [dep: B63]: `revisar_correo` todavía no se ha corrido como skill. (I:5 C:2 H:5 → 2.50)
   - Claude: revisar en la próxima corrida que el subagente no interfiera con los carriles y medir su costo; ajustar la skill.
   - Usuario: lanzar la corrida.
 - [ ] **B66 · Conocer el formulario del portal nuevo de BancoEstado**: la fuente pasó a Trabajando.com y no se ha visto cómo se postula ahí. (I:3 C:2 H:4 → 1.73)
   - Claude: en la primera vacante que pase el ranking, recorrer el formulario y anotar lo aprendido en `laborum_trabajando.md`.
   - Usuario: iniciar sesión si el portal la pide.
+- [ ] **B67 · No pasar por alto rechazos con asunto de acuse de recibo**: un correo titulado como agradecimiento por postular era un rechazo y estuvo más de dos semanas sin registrar. (I:6 C:2 H:4 → 2.45)
+  - Claude: ajustar `revisar_correo` para abrir esos correos y decidir por el contenido, no por el asunto.
 
 ### Recordatorios
 

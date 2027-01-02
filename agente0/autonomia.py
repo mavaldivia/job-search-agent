@@ -100,7 +100,7 @@ def evaluar(
     todas = postulaciones.listar(raiz)
     juicios = juicios or Juicios()
 
-    vigentes = _vigentes(o, config.priorizacion, todas, juicios, ahora)
+    vigentes = _vigentes(o, config.priorizacion, compuerta, todas, juicios, ahora)
     preferencias = evaluar_preferencias(o, config.priorizacion, compuerta, todas, juicios, nivel)
     condiciones = vigentes + preferencias
 
@@ -165,7 +165,12 @@ def _siempre_aprobar(compuerta: Compuerta, fuente: FuenteBusqueda, o: Oportunida
 
 
 def _vigentes(
-    o: Oportunidad, prio: Priorizacion, todas: list[postulaciones.Postulacion], juicios: Juicios, ahora: datetime
+    o: Oportunidad,
+    prio: Priorizacion,
+    compuerta: Compuerta,
+    todas: list[postulaciones.Postulacion],
+    juicios: Juicios,
+    ahora: datetime,
 ) -> list[Condicion]:
     previa = next((p for p in todas if p.id == o.id), None)
     hoy = ahora.astimezone().date()
@@ -187,7 +192,7 @@ def _vigentes(
     excluida = slug_empresa(o.empresa) in {slug_empresa(e) for e in prio.empresas_excluidas}
     empresa = ("no_cumple", f"{o.empresa} está excluida") if excluida else ("cumple", "no excluida")
 
-    tope = _tope_por_empresa(o, todas, juicios)
+    tope = _tope_por_empresa(o, compuerta, todas, juicios)
 
     return [
         Condicion(nombre="vigencia_hoy", tipo="vigente", resultado=vigencia[0], detalle=vigencia[1]),
@@ -267,12 +272,14 @@ def _activas_en_la_empresa(o: Oportunidad, todas: list[postulaciones.Postulacion
     return [id_ for id_ in activas if id_ != o.id]
 
 
-def _tope_por_empresa(o: Oportunidad, todas: list[postulaciones.Postulacion], juicios: Juicios) -> tuple[str, str]:
+def _tope_por_empresa(
+    o: Oportunidad, compuerta: Compuerta, todas: list[postulaciones.Postulacion], juicios: Juicios
+) -> tuple[str, str]:
     activas = _activas_en_la_empresa(o, todas)
     if len(activas) < TOPE_ACTIVAS_POR_EMPRESA:
         return "cumple", f"{len(activas)} de {TOPE_ACTIVAS_POR_EMPRESA} postulaciones activas en la empresa"
-    if juicios.tope_empresa_levantado:
-        return "cumple", f"tope levantado por el usuario: {juicios.tope_empresa_levantado}"
+    if permiso := juicios.tope_empresa_levantado or postulaciones.permiso_sin_tope(compuerta, o.empresa):
+        return "cumple", f"tope levantado por el usuario: {permiso}"
     return "no_cumple", f"ya hay {len(activas)} postulaciones activas en la empresa: {', '.join(activas)}"
 
 

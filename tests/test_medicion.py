@@ -6,9 +6,9 @@ from datetime import date, timedelta
 
 import pytest
 
-from agente0 import configuracion, fuentes, oportunidades
+from agente0 import busquedas, configuracion, consumo, fuentes, oportunidades
 from agente0.datos import ENV_VAR, REPO, crear_estructura
-from agente0.medicion import respuestas, ventanas
+from agente0.medicion import rendimiento, respuestas, ventanas
 from agente0.postulaciones import (
     Envio,
     Evidencia,
@@ -248,3 +248,55 @@ def test_el_cli_registra_la_revision_y_reporta(raiz):
     assert repetido.returncode == 1 and "se solapa" in repetido.stderr
     assert json.loads(semanal.stdout)["revision_anterior"]["horas_esfuerzo"] == 4
     assert json.loads(medicion.stdout)["ventanas"] == []
+
+
+def test_rendimiento_consolida_fuentes_y_no_inventa_el_consumo_faltante(raiz, monkeypatch):
+    from tests.test_oportunidades import VIGENCIA, _evaluar
+
+    hoy = date.today()
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(raiz / "sin-transcripts"))
+    a = oportunidades.registrar(raiz, "Empresa 1", "Cargo 1", "https://empleos.example.com/1", VIGENCIA,
+                               fuentes=[{"nombre": "Portal", "url": "https://example.com/a"},
+                                        {"nombre": "Otra fuente", "url": "https://example.com/b"}])
+    _evaluar(raiz, a.id, familia="Datos")
+    postular(raiz, 1, hoy, contacto=True)
+    postular(raiz, 2, hoy)
+    crear(raiz, "Empresa 3", "Cargo 3", "https://empleos.example.com/3")
+    busquedas.registrar_consulta(raiz, "Portal", "Datos", familia="Datos", paginas=1, lecturas=1,
+                                vistas=1, nuevas=1, cubre_desde=hoy)
+    registrar(raiz, hoy, hoy, 2)
+    # Datos de búsqueda observados, sin costo conocido para ninguna confirmación real.
+    original = consumo.para_rendimiento
+
+    def gastos(repo, datos, consultas):
+        envios, _ = original(repo, datos, consultas)
+        envios[0]["consumo"] = {"tokens": {"entrada": 60, "salida": 40}, "usd": 0.1}
+        return envios, [{"fecha": hoy, "consultas": [0], "consumo": {"tokens": {"entrada": 180, "salida": 20}, "usd": 0.1}}]
+
+    monkeypatch.setattr(consumo, "para_rendimiento", gastos)
+    reporte = rendimiento(REPO, raiz, hoy)
+    r = reporte["acumulado"]
+    total = r["total"]
+    assert (total["oportunidades_unicas"], total["calificadas"]) == (1, 1)
+    assert (total["envios_confirmados"], total["primeros_contactos"], total["envios_con_consumo"]) == (2, 1, 1)
+    assert total["tokens_por_calificada"] == 200
+    assert total["tokens_por_envio_medido"] == 100
+    assert total["tokens_por_envio"] is None and total["tokens_por_primer_contacto"] is None
+    assert r["por_fuente"]["Portal"]["oportunidades_unicas"] == 1
+    assert "Otra fuente" not in r["por_fuente"]
+    assert r["por_familia"]["Datos"]["calificadas"] == 1
+    assert r["por_portal_envio"]["Portal"]["envios_confirmados"] == 2
+    assert r["horas_esfuerzo_declaradas"] == 2
+    assert r["contactos_por_hora_declarada"] == 0.5
+    assert not r["madura"] and total["conclusion"] == "sin_conclusion"
+
+    def gastos_completos(repo, datos, consultas):
+        envios, lotes = gastos(repo, datos, consultas)
+        envios[1]["consumo"] = envios[0]["consumo"]
+        return envios, lotes
+
+    monkeypatch.setattr(consumo, "para_rendimiento", gastos_completos)
+    total = rendimiento(REPO, raiz, hoy)["acumulado"]["total"]
+    assert total["tokens_por_envio"] == 100
+    assert total["tokens_envios_por_primer_contacto"] == 200
+    assert total["tokens_por_primer_contacto"] == 400

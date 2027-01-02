@@ -278,3 +278,13 @@ def test_el_cli_entrega_el_plan_en_json(raiz):
 
     assert resultado.returncode == 0, resultado.stderr
     assert json.loads(resultado.stdout)["carriles"][0]["portal"] == "Portal A"
+
+
+def test_el_tope_levantado_en_la_configuracion_reparte_la_tercera(raiz):
+    configurar(raiz, 100, {"empresas_sin_tope": {"Acme": "sin limite en Acme"}})
+    tres = [vacante(raiz, n, f"https://portal-a.example.com/{n}", 95 - n, "Acme") for n in (1, 2, 3)]
+    generar(raiz)
+
+    plan = planear(raiz)
+
+    assert [item.id for item in carril(plan, "Portal A").vacantes] == tres

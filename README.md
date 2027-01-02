@@ -76,6 +76,15 @@ python -m agente0 ranking revisar-descartes  # lista los descartes por la antigu
 python -m agente0 fuentes listar      # fuentes de búsqueda del usuario; también guardar | agregar
 python -m agente0 busqueda resumen    # última búsqueda por fuente; también consulta | vista | vistas | pendiente | cupo | conocida | terminos | terminos-guardar
 python -m agente0 busqueda conocida-lote < avisos.json  # lista de objetos con url o con empresa y cargo, o con los tres campos
+python -m agente0 busqueda listados < lote.json  # piloto local en Laborum, Trabajando.com y LinkedIn Jobs
+python -m agente0 busqueda registrar-listados < lote.json  # anota solo las consultas tras la revisión
+python -m agente0 navegador script formulario < lectura.json  # piloto B49; también verificar | confirmacion | listado
+python -m agente0 postulacion guardar-avance <id> < avance.json  # paso, respuestas, CV auditado y pendientes privados
+python -m agente0 postulacion reanudar <id>  # recupera trabajo y distingue preparación de envío por verificar
+python -m agente0 cv bloque-guardar < bloque.json  # piloto B51: fragmento auditado y respaldos versionados
+python -m agente0 cv bloques datos es  # consulta por familia e idioma, con vigencia de los respaldos
+python -m agente0 cv bloques datos es --referencias  # marcadores versionados y líneas del perfil en formato compacto
+python -m agente0 cv resolver-bloques datos es < borrador.tex > cv_ats.tex  # expande las referencias vigentes del piloto
 python -m agente0 getonboard listar    # avisos nuevos de Get on Board por su API, una línea cada uno; también leer <n>... | registrar (JSON por stdin)
 python -m agente0 chiletrabajos listar # avisos nuevos de Chiletrabajos para los términos guardados (unos minutos); también leer <n>... | registrar
 python -m agente0 himalayas listar     # avisos no listados de todo lo abierto a Chile en Himalayas, por su API (unos 12 minutos); también leer <n>... | registrar
@@ -86,6 +95,7 @@ python -m agente0 carriles prechequeo --rentas         # lote JSON por stdin, ev
 python -m agente0 carriles prechequeo --observaciones  # lote con lecturas de hoy, solo las listas se delegan
 python -m agente0 resumen semanal      # lo enviado y lo pendiente desde la última revisión semanal; también revisado (horas de esfuerzo)
 python -m agente0 medicion ventanas    # contactos por hora y tasa de contacto por ventana de 4 semanas; también respuestas (tasa por versión)
+python -m agente0 medicion rendimiento # oportunidades únicas, calificadas, consumo, envíos, contactos y esfuerzo por ventana (B52)
 python -m agente0 recordatorio pendientes   # casos vencidos al abrir el menú (experiencia, cv_base, configuracion, terminos); también ultima <caso>
 python -m agente0 consumo 5            # gasto (USD de lista) de las últimas sesiones de Claude Code sobre el repo, por etapa y subagente
 python -m agente0 consumo procesos     # costo unitario por tipo de proceso, por postulación (portal y tamaño de formulario), por resultado visto y aviso leído en cada fuente de búsqueda, y del CV escrito por el agente principal

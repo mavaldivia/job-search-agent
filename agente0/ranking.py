@@ -143,7 +143,8 @@ def motivo_de_descarte(o: Oportunidad, config: Priorizacion) -> str | None:
 
 def revisar_descartes(raiz: Path) -> list[DescartePorEmpresa]:
     """Revisa con la configuración actual los descartes de la regla anterior, sin reabrirlos."""
-    config = cargar_configuracion(raiz).priorizacion
+    completa = cargar_configuracion(raiz)
+    config, compuerta = completa.priorizacion, completa.compuerta
     previas = postulaciones.listar(raiz)
     ids = {previa.id for previa in previas}
     activas = postulaciones.activas_por_empresa(previas)
@@ -171,7 +172,11 @@ def revisar_descartes(raiz: Path) -> list[DescartePorEmpresa]:
     return sorted(
         resultados,
         key=lambda fila: (
-            fila.tiene_postulacion or fila.activas >= postulaciones.TOPE_ACTIVAS_POR_EMPRESA,
+            fila.tiene_postulacion
+            or (
+                fila.activas >= postulaciones.TOPE_ACTIVAS_POR_EMPRESA
+                and not postulaciones.permiso_sin_tope(compuerta, fila.empresa)
+            ),
             fila.otro_filtro is not None,
             fila.cumple_umbrales is not True,
             fila.id,
@@ -187,7 +192,8 @@ def ordenar_top(totales: dict[str, float], ids_previos: list[str], top: int) -> 
 def generar(raiz: Path, ahora: datetime | None = None) -> Ranking:
     """D11: filtra (las descartadas pasan a DESCARTADO), puntúa y arma el Top con la última lista como base."""
     ahora = ahora or datetime.now().astimezone()
-    config = cargar_configuracion(raiz).priorizacion
+    completa = cargar_configuracion(raiz)
+    config = completa.priorizacion
     previo = ultimo(raiz)
     ids_previos = [e.id for e in previo.top] if previo else []
     previas = postulaciones.listar(raiz)
@@ -205,7 +211,9 @@ def generar(raiz: Path, ahora: datetime | None = None) -> Ranking:
         if motivo:
             oportunidades.cambiar_estado(raiz, o.id, "DESCARTADO", motivo)
             descartadas.append(Descartada(id=o.id, empresa=o.empresa, cargo=o.cargo, motivo=motivo))
-        elif len(activas.get(slug_empresa(o.empresa), [])) >= postulaciones.TOPE_ACTIVAS_POR_EMPRESA:
+        elif len(activas.get(slug_empresa(o.empresa), [])) >= postulaciones.TOPE_ACTIVAS_POR_EMPRESA and not (
+            postulaciones.permiso_sin_tope(completa.compuerta, o.empresa)
+        ):
             en_espera_empresa.append(o.id)
         elif o.evaluacion is None or set(o.evaluacion.criterios) != set(config.criterios):
             pendientes.append(o.id)

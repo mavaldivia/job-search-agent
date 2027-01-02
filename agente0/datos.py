@@ -1,4 +1,5 @@
 import os
+from contextlib import contextmanager
 from pathlib import Path
 
 from agente0.esquemas import Configuracion
@@ -48,3 +49,19 @@ def crear_estructura(raiz: Path) -> None:
 
 def cargar_configuracion(raiz: Path) -> Configuracion:
     return Configuracion.model_validate_json((raiz / ARCHIVO_CONFIGURACION).read_text(encoding="utf-8"))
+
+
+@contextmanager
+def bloqueo_exclusivo(archivo: Path):
+    """Serializa escritores del mismo usuario; el cierre libera el bloqueo aun si falla la operación."""
+    with archivo.open("a+b") as bloqueo:
+        if os.name == "nt":
+            import msvcrt
+
+            bloqueo.seek(0)
+            msvcrt.locking(bloqueo.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(bloqueo, fcntl.LOCK_EX)
+        yield

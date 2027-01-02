@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import pytest
@@ -11,6 +12,7 @@ from agente0.datos import ENV_VAR, REPO, crear_estructura
 from agente0.oportunidades import evaluar, registrar
 from agente0.planilla import ARCHIVO, COLUMNAS, STATUS_POR_DEFECTO, poner_accionables, sincronizar
 from agente0.postulaciones import Envio, Evidencia, confirmar_envio, crear, intentar_envio
+from tests.test_cli_busqueda import _cli
 from tests.test_oportunidades import VIGENCIA, criterios, filtros
 
 URL = "https://empleos.example.com/vacante/{}"
@@ -119,6 +121,29 @@ def test_no_duplica_ni_pisa_lo_que_edito_el_usuario(raiz, tmp_path):
         "me pidieron una prueba",
     )
     assert filas[1]["status"] == STATUS_POR_DEFECTO
+
+
+def test_carriles_concurrentes_confirman_y_actualizan_planilla(raiz, tmp_path):
+    primera = _postulada(raiz, tmp_path, 1)
+    sincronizar(raiz)
+    segunda = _postulada(raiz, tmp_path, 2, confirmar=False)
+    tercera = _postulada(raiz, tmp_path, 3, confirmar=False)
+    evidencia = json.dumps({"tipo": "correo", "detalle": "folio"})
+
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        procesos = [
+            executor.submit(_cli, raiz, "postulacion", "confirmar", id_, entrada=evidencia)
+            for id_ in (segunda, tercera)
+        ]
+        procesos.append(executor.submit(_cli, raiz, "planilla", "accionables", primera, entrada="Hacer prueba"))
+        resultados = [p.result() for p in procesos]
+
+    assert all(r.returncode == 0 for r in resultados), [r.stderr for r in resultados]
+    filas = _leer(raiz)
+    assert {f["id"] for f in filas} == {primera, segunda, tercera}
+    assert len(filas) == 3
+    assert next(f["accionables"] for f in filas if f["id"] == primera) == "Hacer prueba"
+    assert sincronizar(raiz) == []
 
 
 def test_conserva_las_columnas_que_el_usuario_agrego(raiz, tmp_path):

@@ -1,6 +1,7 @@
 import os
 import re
 import shutil
+import tempfile
 from collections.abc import Iterable
 from datetime import date, datetime
 from pathlib import Path
@@ -9,8 +10,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from agente0 import cv_ids
-from agente0.esquemas import NIVELES_AUTONOMIA
-from agente0.ids import id_postulacion, slug_empresa
+from agente0.datos import ARCHIVO_CONFIGURACION, bloqueo_exclusivo, cargar_configuracion
+from agente0.esquemas import NIVELES_AUTONOMIA, Compuerta
+from agente0.ids import id_existente, id_postulacion, slug_empresa
 
 Estado = Literal["PREPARADA", "ENVIO_INTENTADO", "POSTULADO", "EN_PROCESO", "FINALIZADA"]
 Resultado = Literal[
@@ -182,6 +184,13 @@ def listar(raiz: Path) -> list[Postulacion]:
     return [cargar(raiz, d.name) for d in sorted(carpeta.iterdir()) if (d / "postulacion.json").exists()]
 
 
+def permiso_sin_tope(compuerta: Compuerta, empresa: str) -> str | None:
+    """Las palabras del usuario si levantó el tope para la empresa; un permiso en blanco no cuenta."""
+    slug = slug_empresa(empresa)
+    permisos = compuerta.empresas_sin_tope.items()
+    return next((p for nombre, p in permisos if slug_empresa(nombre) == slug and p.strip()), None)
+
+
 def activas_por_empresa(todas: Iterable[Postulacion]) -> dict[str, list[str]]:
     activas: dict[str, list[str]] = {}
     for postulacion in todas:
@@ -216,6 +225,10 @@ def intentos_de_envio(raiz: Path) -> list[IntentoDeEnvio]:
 def _guardar(carpeta: Path, postulacion: Postulacion, evento: Evento) -> None:
     with (carpeta / "eventos.jsonl").open("a", encoding="utf-8") as archivo:
         archivo.write(evento.model_dump_json() + "\n")
+    _guardar_estado(carpeta, postulacion)
+
+
+def _guardar_estado(carpeta: Path, postulacion: Postulacion) -> None:
     temporal = carpeta / "postulacion.json.tmp"
     temporal.write_text(postulacion.model_dump_json(indent=2) + "\n", encoding="utf-8")
     os.replace(temporal, carpeta / "postulacion.json")
@@ -250,20 +263,16 @@ def crear(
     id_ = id_postulacion(empresa, cargo, url)
     carpeta = _carpeta(raiz, id_)
     carpeta.parent.mkdir(parents=True, exist_ok=True)
-    with (carpeta.parent / ".crear.lock").open("a+b") as bloqueo:
-        if os.name == "nt":
-            import msvcrt
-
-            msvcrt.locking(bloqueo.fileno(), msvcrt.LK_LOCK, 1)
-        else:
-            import fcntl
-
-            fcntl.flock(bloqueo, fcntl.LOCK_EX)
+    with bloqueo_exclusivo(carpeta.parent / ".crear.lock"):
+        id_ = id_existente(carpeta.parent, id_, url, "postulacion.json")
+        carpeta = _carpeta(raiz, id_)
         if carpeta.exists():
             raise PostulacionError(f"{id_} ya existe: no se crea de nuevo ni se reenvía sin instrucción expresa.")
         activas = activas_por_empresa(listar(raiz)).get(slug_empresa(empresa), [])
         detalle = "creada"
         if len(activas) >= TOPE_ACTIVAS_POR_EMPRESA:
+            if not tope_empresa_levantado and (raiz / ARCHIVO_CONFIGURACION).exists():
+                tope_empresa_levantado = permiso_sin_tope(cargar_configuracion(raiz).compuerta, empresa)
             if not isinstance(tope_empresa_levantado, str) or not tope_empresa_levantado.strip():
                 raise PostulacionError(f"tope_por_empresa: ya hay {len(activas)} postulaciones activas en la empresa.")
             detalle += f"; tope levantado por el usuario: {tope_empresa_levantado}"
@@ -275,46 +284,89 @@ def crear(
 
 def intentar_envio(raiz: Path, id_: str, envio: Envio) -> Postulacion:
     """Congela lo que se envía (CV, respuestas literales, autonomía y aprobación) y pasa a ENVIO_INTENTADO."""
-    actual = cargar(raiz, id_)
-    _exigir(actual, "PREPARADA")
-    if not envio.cv.is_file():
-        raise PostulacionError(f"el CV {envio.cv} no existe.")
-    intento = actual.intentos + 1
-    destino = _carpeta(raiz, id_) / "instantanea" / f"{intento:03d}"
-    destino.mkdir(parents=True)
-    copia = destino / f"cv{envio.cv.suffix}"
-    shutil.copyfile(envio.cv, copia)
-    (destino / "envio.json").write_text(
-        envio.model_copy(update={"cv": Path(copia.name), "cv_id": cv_ids.leer(envio.cv.parent)}).model_dump_json(
-            indent=2
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-    _congelar(destino)
-    return _mover(raiz, id_, "ENVIO_INTENTADO", "CAMBIO_ESTADO", f"intento {intento}", intentos=intento)
+    carpeta = _carpeta(raiz, id_)
+    cargar(raiz, id_)
+    with bloqueo_exclusivo(carpeta / ".envio.lock"):
+        actual = cargar(raiz, id_)
+        _exigir(actual, "PREPARADA")
+        if not envio.cv.is_file():
+            raise PostulacionError(f"el CV {envio.cv} no existe.")
+        intento = actual.intentos + 1
+        destino = carpeta / "instantanea" / f"{intento:03d}"
+        if destino.exists():
+            raise PostulacionError("hay una instantánea sin transición; revisar el registro antes de enviar.")
+        destino.parent.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=destino.parent) as temporal:
+            provisional = Path(temporal)
+            copia = provisional / f"cv{envio.cv.suffix}"
+            shutil.copyfile(envio.cv, copia)
+            (provisional / "envio.json").write_text(
+                envio.model_copy(update={"cv": Path(copia.name), "cv_id": cv_ids.leer(envio.cv.parent)}).model_dump_json(
+                    indent=2
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            _congelar(provisional)
+            provisional.rename(destino)
+        return _mover(raiz, id_, "ENVIO_INTENTADO", "CAMBIO_ESTADO", f"intento {intento}", intentos=intento)
 
 
 def confirmar_envio(raiz: Path, id_: str, evidencia: Evidencia) -> Postulacion:
     """POSTULADO solo con evidencia (D14): la guarda junto a la instantánea del intento confirmado."""
-    actual = cargar(raiz, id_)
-    _exigir(actual, "ENVIO_INTENTADO")
-    destino = _carpeta(raiz, id_) / "instantanea" / f"{actual.intentos:03d}"
-    nombre_captura = None
-    if evidencia.captura is not None:
-        if not evidencia.captura.is_file():
-            raise PostulacionError(f"la captura {evidencia.captura} no existe.")
-        nombre_captura = f"captura{evidencia.captura.suffix}"
-        shutil.copyfile(evidencia.captura, destino / nombre_captura)
-    with (destino / "evidencia.json").open("x", encoding="utf-8") as archivo:
-        archivo.write(evidencia.model_copy(update={"captura": nombre_captura}).model_dump_json(indent=2) + "\n")
-    _congelar(destino)
-    return _mover(raiz, id_, "POSTULADO", "CAMBIO_ESTADO", evidencia.tipo, fecha_postulacion=date.today())
+    carpeta = _carpeta(raiz, id_)
+    cargar(raiz, id_)
+    with bloqueo_exclusivo(carpeta / ".envio.lock"):
+        actual = cargar(raiz, id_)
+        _exigir(actual, "ENVIO_INTENTADO")
+        destino = carpeta / "instantanea" / f"{actual.intentos:03d}"
+        archivo = destino / "evidencia.json"
+        ultimo = _eventos(raiz, id_)[-1]
+        if archivo.exists():
+            # Si se cortó la escritura local después de guardar la evidencia, preservarla y terminar el registro.
+            guardada = Evidencia.model_validate_json(archivo.read_text(encoding="utf-8"))
+            if (guardada.tipo, guardada.detalle) != (evidencia.tipo, evidencia.detalle):
+                raise PostulacionError("ya hay evidencia distinta para este intento; revisar el registro.")
+            if guardada.captura is not None and not (destino / guardada.captura).is_file():
+                raise PostulacionError("falta el archivo de evidencia guardado; revisar el registro.")
+        else:
+            if ultimo.estado != "ENVIO_INTENTADO":
+                raise PostulacionError("el historial del intento no coincide con su estado; revisar el registro.")
+            nombre_captura = None
+            if evidencia.captura is not None:
+                if not evidencia.captura.is_file():
+                    raise PostulacionError(f"la captura {evidencia.captura} no existe.")
+                nombre_captura = f"captura{evidencia.captura.suffix}"
+                shutil.copyfile(evidencia.captura, destino / nombre_captura)
+            temporal = destino / "evidencia.json.tmp"
+            temporal.write_text(
+                evidencia.model_copy(update={"captura": nombre_captura}).model_dump_json(indent=2) + "\n",
+                encoding="utf-8",
+            )
+            temporal.replace(archivo)
+        _congelar(destino)
+        if ultimo.tipo == "CAMBIO_ESTADO" and ultimo.estado == "POSTULADO":
+            # El evento se alcanzó a escribir antes del corte: recuperar el estado sin contar otro envío.
+            confirmado = actual.model_copy(update={"estado": "POSTULADO", "fecha_postulacion": ultimo.fecha.date()})
+            _guardar_estado(carpeta, confirmado)
+            return confirmado
+        if ultimo.estado != "ENVIO_INTENTADO":
+            raise PostulacionError("el historial del intento no coincide con su estado; revisar el registro.")
+        return _mover(raiz, id_, "POSTULADO", "CAMBIO_ESTADO", evidencia.tipo, fecha_postulacion=date.today())
 
 
 def envio_fallido(raiz: Path, id_: str, detalle: str) -> Postulacion:
     """El envío falló sin enviarse (D14): vuelve a PREPARADA; el próximo intento crea otra instantánea."""
-    return _mover(raiz, id_, "PREPARADA", "CAMBIO_ESTADO", detalle)
+    carpeta = _carpeta(raiz, id_)
+    cargar(raiz, id_)
+    with bloqueo_exclusivo(carpeta / ".envio.lock"):
+        actual = cargar(raiz, id_)
+        _exigir(actual, "ENVIO_INTENTADO")
+        if not detalle.strip():
+            raise PostulacionError("registrar la evidencia de que el envío no ocurrió.")
+        if (carpeta / "instantanea" / f"{actual.intentos:03d}" / "evidencia.json").exists():
+            raise PostulacionError("el intento tiene evidencia de confirmación; revisar el registro.")
+        return _mover(raiz, id_, "PREPARADA", "CAMBIO_ESTADO", detalle)
 
 
 def _eventos(raiz: Path, id_: str) -> list[Evento]:
@@ -400,4 +452,7 @@ def registrar_evento(
 
 
 def finalizar(raiz: Path, id_: str, resultado: str, detalle: str = "") -> Postulacion:
-    return _mover(raiz, id_, "FINALIZADA", "CAMBIO_ESTADO", detalle, resultado=resultado)
+    carpeta = _carpeta(raiz, id_)
+    cargar(raiz, id_)
+    with bloqueo_exclusivo(carpeta / ".envio.lock"):
+        return _mover(raiz, id_, "FINALIZADA", "CAMBIO_ESTADO", detalle, resultado=resultado)

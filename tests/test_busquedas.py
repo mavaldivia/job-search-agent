@@ -255,3 +255,15 @@ def test_el_registro_solo_se_agrega_y_mezcla_busquedas_y_vistas(raiz):
     lineas = (raiz / "busquedas" / "registro.jsonl").read_text(encoding="utf-8").splitlines()
 
     assert [json.loads(linea)["tipo"] for linea in lineas] == ["CONSULTA", "VISTA", "CONSULTA"]
+
+
+def test_un_aviso_de_bne_registrado_en_el_dominio_antiguo_no_se_duplica_en_el_nuevo(tmp_path):
+    raiz = tmp_path / "usuario"
+    crear_estructura(raiz)
+    primera = registrar(raiz, "Acme", "Cargo", "https://www.bne.cl/ofertas/123", VIGENCIA)
+
+    otra = registrar(raiz, "Acme", "Cargo", "https://bne.gob.cl/ofertas/123", VIGENCIA)
+
+    assert otra.id == primera.id
+    assert len(oportunidades.listar(raiz)) == 1
+    assert conocida(raiz, url="https://bne.gob.cl/ofertas/123").id == primera.id

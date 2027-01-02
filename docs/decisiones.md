@@ -864,3 +864,9 @@ Formato: qué se eligió, qué se descartó, por qué. No volver a proponer lo d
 Ninguna: D1 a D18 están cerradas (2026-11-15). Queda abierto el mecanismo de intercambio de señales de D18, que se define al construirlo, y las confirmaciones del usuario 1 de la Fase 2 en `docs/tracking/todos.md`.
 
 - Límite diario por portal: el usuario puede eximir un portal (`compuerta.portales_sin_limite_diario`), con lista vacía por defecto. La pausa entre envíos se mantiene. Se descartó subir el límite del riesgo medio, porque afectaba a todos los portales de ese riesgo.
+
+## 2027-01-02 — Rutas de la BNE (B58) y tope por empresa en la configuración (B59)
+
+- **BNE**: la fuente pasa a `https://bne.gob.cl`. Las fichas `/ofertas/<id>` responden en ambos dominios, así que se comparan como el mismo aviso (`url_canonica`). El ID sigue saliendo del enlace tal como llegó, para no cambiar los ya guardados; al registrar con el otro dominio se reutiliza el ID existente.
+- **Descartado**: reescribir los enlaces al normalizar el ID (cambiaba el ID de fichas guardadas en uno u otro dominio).
+- **Tope por empresa**: `compuerta.empresas_sin_tope` (empresa → palabras del usuario), por nombre exacto normalizado. Un nombre nuevo de un mismo grupo hay que sumarlo. No cambia la condición `sin_proceso_activo` del 75 %.

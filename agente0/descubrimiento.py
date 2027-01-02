@@ -99,6 +99,7 @@ class _Evaluada(BaseModel):
     filtros: dict
     brecha_principal: str
     renta_publicada: int | None = None
+    familia: str | None = None
 
 
 class _Descartada(BaseModel):
@@ -139,20 +140,21 @@ def _intentar(completar: Callable[[Aviso], str], aviso: Aviso) -> str:
         return f"{type(error).__name__}: {error}"
 
 
-def _conocidos(raiz: Path, portal: Portal) -> tuple[set[str], dict[tuple[str, str], str]]:
+def conocidos(raiz: Path, clave: Callable[[str], str | None]) -> tuple[set[str], dict[tuple[str, str], str]]:
     claves, pares = set(), {}
     for vista in busquedas.vistas(raiz):
-        claves.add(portal.clave(vista.url))
+        claves.add(clave(vista.url))
         pares[normalizar(vista.empresa), normalizar(vista.cargo)] = f"vista en {vista.fuente}"
     for o in oportunidades.listar(raiz):
-        claves.update(portal.clave(u) for u in (o.url, *(f.url for f in o.fuentes)))
+        claves.update(clave(u) for u in (o.url, *(f.url for f in o.fuentes)))
         pares[normalizar(o.empresa), normalizar(o.cargo)] = f"{o.id} {o.estado}"
+    claves.discard(None)
     return claves, pares
 
 
 def nuevos(raiz: Path, portal: Portal, avisos: list[Aviso]) -> list[Aviso]:
     """Quita los ya registrados o vistos por su identificador; la coincidencia por empresa y cargo solo se marca."""
-    claves, pares = _conocidos(raiz, portal)
+    claves, pares = conocidos(raiz, portal.clave)
     resultado = [a for a in avisos if a.clave not in claves]
     for a in resultado:
         a.posible_duplicado = pares.get((normalizar(a.empresa), normalizar(a.cargo)), "")
@@ -273,7 +275,7 @@ def registrar(
                 "evidencia": evidencia,
             },
         )
-        o = oportunidades.evaluar(raiz, o.id, a.texto, e.criterios, e.filtros, e.brecha_principal, fecha=hoy)
+        o = oportunidades.evaluar(raiz, o.id, a.texto, e.criterios, e.filtros, e.brecha_principal, fecha=hoy, familia=e.familia)
         quiero, tengo, _, _ = ranking.puntuar(o, config)
         excluye = [nombre for nombre, filtro in o.evaluacion.filtros.items() if filtro.excluye]
         registradas.append({"n": e.n, "id": o.id, "quiero": quiero, "tengo": tengo, "excluye": excluye})

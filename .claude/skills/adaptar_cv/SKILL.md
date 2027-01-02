@@ -52,7 +52,9 @@ Herramientas que el usuario pidió dejar fuera del CV (perfil E9) solo vuelven s
 
 ## 3. Escribir la adaptación
 
-1. Crear `oportunidades/<id>/cv/<fecha>/` y copiar ahí `base_ats.tex` como `cv_ats.tex`. Cambiar el comentario inicial: indicar el ID de la oportunidad, la fecha y la versión base de la que parte. Cambiar `pdftitle` solo si el nombre del documento lo exige.
+Para la comparación experimental B51, usar `bloques_auditados.md`. El procedimiento habitual sigue utilizando el CV base maestro.
+
+1. Crear `oportunidades/<id>/cv/<fecha>/` y copiar ahí `base_ats.tex` como `cv_ats.tex`. Cambiar el comentario inicial: indicar el ID de la oportunidad, la fecha y la versión base de la que parte. Calcular SHA-256 de la base antes de editar la copia y añadir a `resumen.md` la línea `Base SHA256: <huella>` para verificar el origen de los bloques B51. Cambiar `pdftitle` solo si el nombre del documento lo exige.
 2. Editar solo los bloques de la sección 2. Respetar el límite de cada bloque de `limites.json`; si el texto nuevo no cabe, reescribir más corto. Nunca reducir la letra ni los márgenes.
 3. No dejar texto oculto ni repetir palabras clave: cada término de la vacante aparece una vez con contexto (perfil o experiencia) y una en habilidades.
 

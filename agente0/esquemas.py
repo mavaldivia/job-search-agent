@@ -171,6 +171,8 @@ class Compuerta(BaseModel):
     # Nivel máximo según el riesgo del portal (U5) y por nombre de portal; este último manda sobre el primero.
     tope_por_riesgo: dict[Riesgo, int] = Field(default_factory=lambda: {"alto": 50})
     topes_por_portal: dict[str, int] = Field(default_factory=dict)
+    # Regla 11: empresa -> palabras del usuario con que levantó el tope de postulaciones activas.
+    empresas_sin_tope: dict[str, str] = Field(default_factory=dict)
     # Aprobar el envío a mano aunque el nivel sea más alto.
     siempre_aprobar_portales: list[str] = Field(default_factory=list)
     siempre_aprobar_empresas: list[str] = Field(default_factory=list)

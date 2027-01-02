@@ -4,7 +4,7 @@ import pytest
 
 from agente0.__main__ import main
 from agente0.busquedas import Consulta
-from agente0.consumo import carpeta_transcripts, costo, por_envios, por_proceso, ultimas_sesiones
+from agente0.consumo import carpeta_transcripts, costo, para_rendimiento, por_envios, por_proceso, ultimas_sesiones
 from agente0.datos import REPO
 from agente0.oportunidades import registrar
 
@@ -192,6 +192,13 @@ def test_costo_por_resultado_visto_y_aviso_leido(tmp_path, monkeypatch):
     assert (fuentes["Portales corporativos"]["vistas"], fuentes["Portales corporativos"]["lecturas"]) == (50, 2)
     assert (fuentes["total"]["subagentes"], fuentes["total"]["usd"]) == (2, 2.8)
     assert resultado["busqueda_sin_registro"] == {"subagentes": 1, "usd": 1.4}
+    from agente0.busquedas import consultas
+
+    _, lotes = para_rendimiento(REPO, tmp_path / "datos", consultas(tmp_path / "datos"))
+    assert sorted(l["consultas"] for l in lotes) == [[], [0], [1, 2]]
+    assert sum(sum(l["consumo"]["tokens"].values()) for l in lotes) == 6 * sum(
+        USO[c] for c in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
+    )
 
 
 def test_cv_hecho_por_el_agente_principal(tmp_path, monkeypatch):

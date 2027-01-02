@@ -1,5 +1,7 @@
 ## 1. Descubrir
 
+Piloto B48 en Laborum, Trabajando.com y LinkedIn Jobs. Si las páginas ya se pueden transferir a un archivo privado autorizado sin transcribirlas, ver [lote por navegador](lote_navegador.md) para comparar ambas rutas con una sola captura.
+
 - `busquedas/registro.jsonl` (solo se agrega) guarda cada consulta hecha en cada fuente y cada vacante descartada a simple vista. De ahí salen la fecha de la última búsqueda por fuente, los tramos de fechas aún por revisar y el tope por corrida (`busqueda` en la configuración).
 
 Se recorren **todas** las fuentes activas que tocan según esa frecuencia, también las de riesgo medio y alto, con el consentimiento por portal de D3 y los límites de D4. Para cada una y cada variante de consulta:

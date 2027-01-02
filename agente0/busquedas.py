@@ -34,6 +34,7 @@ class Consulta(BaseModel):
     # publicación más antigua a la que llegó; el listado debe ir de lo más nuevo a lo más antiguo.
     cubre_desde: date
     motivo_corte: str | None = None
+    familia: str | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def _coherente(self) -> "Consulta":
@@ -195,12 +196,18 @@ def pendiente(raiz: Path, fuente: str, consulta: str, hoy: date | None = None) -
     Cada búsqueda cubre de `cubre_desde` hasta la víspera de su fecha; hoy siempre queda pendiente porque aún pueden
     salir publicaciones. Una consulta nueva (otra variante del cargo) no hereda lo cubierto por las anteriores."""
     hoy = hoy or date.today()
-    clave = normalizar(consulta)
     ventana = cargar_configuracion(raiz).priorizacion.ventana_dias
+    registro = _consultas(raiz, _fuente(raiz, fuente).nombre)
+    return tramos_pendientes(registro, consulta, hoy, ventana)
+
+
+def tramos_pendientes(registro: list[Consulta], consulta: str, hoy: date, ventana: int) -> list[Tramo]:
+    """Para varias consultas de la misma fuente, reutilizar el registro ya filtrado por fuente."""
+    clave = normalizar(consulta)
     dia = timedelta(days=1)
     cubiertos = sorted(
         (c.cubre_desde, c.fecha.date() - dia)
-        for c in _consultas(raiz, _fuente(raiz, fuente).nombre)
+        for c in registro
         if normalizar(c.consulta) == clave and c.cubre_desde <= c.fecha.date() - dia
     )
     tramos, cursor = [], hoy - timedelta(days=ventana)

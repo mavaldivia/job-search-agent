@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 from agente0 import autonomia, fuentes, oportunidades, postulaciones, ranking
 from agente0.datos import cargar_configuracion
 from agente0.fuentes import FuenteBusqueda
-from agente0.ids import slug_empresa
+from agente0.ids import DOMINIOS_EQUIVALENTES, slug_empresa
 from agente0.oportunidades import Oportunidad
 from agente0.postulaciones import Modo
 
@@ -72,7 +72,7 @@ class PlanCarriles(BaseModel):
 
 def _dominio(url: str) -> str:
     host = urlsplit(url).netloc.lower().split("@")[-1].split(":")[0]
-    return host.removeprefix("www.")
+    return DOMINIOS_EQUIVALENTES.get(host, host).removeprefix("www.")
 
 
 def portal_de(o: Oportunidad, lista: list[FuenteBusqueda]) -> FuenteBusqueda | None:
@@ -137,7 +137,9 @@ def planear(raiz: Path, ahora: datetime | None = None) -> PlanCarriles:
             sin_carril.append(SinCarril(id=o.id, motivo=f"ya está {previa.estado}"))
         elif carril := carril_para(o):
             ocupadas = activas.setdefault(slug_empresa(o.empresa), [])
-            if len(ocupadas) >= postulaciones.TOPE_ACTIVAS_POR_EMPRESA:
+            if len(ocupadas) >= postulaciones.TOPE_ACTIVAS_POR_EMPRESA and not (
+                postulaciones.permiso_sin_tope(config.compuerta, o.empresa)
+            ):
                 carril.en_espera_empresa.append(o.id)
                 continue
             if len(carril.vacantes) >= carril.cupo_restante:

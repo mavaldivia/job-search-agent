@@ -49,6 +49,14 @@ def test_el_mismo_texto_pasa_sus_propios_limites():
     assert verificar_texto(TEX, calibrar(TEX, paginas=1)) == []
 
 
+def test_secciones_ingles_usen_los_limites_de_la_base_espanola():
+    base = TEX.replace(r"\seccion{PERFIL}", r"\seccion{PERFIL PROFESIONAL}").replace(r"\seccion{EXPERIENCIA}", r"\seccion{EXPERIENCIA LABORAL}")
+    ingles = base.replace(r"\seccion{PERFIL PROFESIONAL}", r"\seccion{PROFESSIONAL SUMMARY}").replace(r"\seccion{EXPERIENCIA LABORAL}", r"\seccion{WORK EXPERIENCE}")
+    limites = calibrar(base, paginas=1)
+    assert verificar_texto(ingles, limites) == []
+    assert any("bloque más largo" in p for p in verificar_texto(ingles.replace("Segunda viñeta.", "Muy larga " * 30), limites))
+
+
 def test_calibrar_da_holgura_sobre_lo_medido():
     medida = medir(TEX)["PERFIL"]
     limite = calibrar(TEX, paginas=1, tolerancia=0.5).secciones["PERFIL"]

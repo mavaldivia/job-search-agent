@@ -19,3 +19,5 @@ La navegación es lo que más tokens gasta, y casi todo es evitable: una captura
 6. Captura, solo si lo visual es lo que importa: la evidencia de la confirmación (§4.5), la vista previa con el CV adjunto, un control personalizado cuyo estado no se refleja en el DOM (por ejemplo los de Aira) o decidir si hay CAPTCHA o login. Con `scale: 0.5` (cuesta un cuarto) o `zoom` sobre la `region` del campo, no a pantalla completa.
 
 Además: encadenar con `browser_batch` los pasos que se pueden prever (llenar varios campos y leer sus valores en una sola ida), no repetir una lectura de una página que no cambió y recordar que las `ref` se pierden al navegar o al reacomodarse el formulario.
+
+Para ensayar lecturas de solo lectura generadas por el CLI en una pestaña ya identificada, ver [piloto B49](lecturas_lote.md). Comparar el costo de transferir el script, ejecutarlo y leer la respuesta con el del recorrido habitual.

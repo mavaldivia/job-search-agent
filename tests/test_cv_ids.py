@@ -1,4 +1,5 @@
 import csv
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -6,6 +7,7 @@ from agente0 import cv_ids
 from agente0.datos import crear_estructura
 from agente0.planilla import ARCHIVO, sincronizar
 from agente0.postulaciones import Envio, Evidencia, confirmar_envio, crear, instantanea, intentar_envio
+from tests.test_cli_busqueda import _cli
 from tests.test_planilla import URL, _vacante
 
 
@@ -31,6 +33,18 @@ def test_asigna_ids_consecutivos_y_conserva_el_de_cada_carpeta(raiz):
     assert cv_ids.asignar(raiz, a) == 1
     # Una adaptación nueva de la misma vacante es otro CV y toma otro ID.
     assert cv_ids.asignar(raiz, _carpeta_cv(raiz, "vacante-a", "2026-01-10-2")) == 3
+
+
+def test_carriles_concurrentes_asignan_ids_unicos_por_carpeta(raiz):
+    carpetas = [_carpeta_cv(raiz, f"vacante-{n}") for n in range(6)]
+    solicitudes = [*carpetas, carpetas[0], carpetas[1]]
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        resultados = list(executor.map(lambda c: _cli(raiz, "cv", "id", str(c)), solicitudes))
+    assert all(r.returncode == 0 for r in resultados), [r.stderr for r in resultados]
+    ids = [int(r.stdout) for r in resultados]
+    assert sorted(ids[:6]) == list(range(1, 7))
+    assert ids[6:] == ids[:2]
+    assert [cv_ids.leer(c) for c in carpetas] == ids[:6]
 
 
 def test_el_id_llega_a_la_instantanea_y_a_la_planilla(raiz):

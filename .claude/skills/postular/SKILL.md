@@ -32,6 +32,8 @@ Lee estos archivos de la carpeta de la skill solo al llegar a cada etapa. Si hay
 4. §3 → `formulario.md` antes de llenar o subir archivos. Si hay conversión o aviso de renta, añade `renta.md`.
 5. §4 y §5 → `envio.md` antes de crear, congelar, enviar o confirmar. Repite la compuerta con los juicios finales.
 
+Si completaste una etapa costosa (CV auditado, respuestas documentadas o vista previa), o la vacante queda detenida mientras espera al usuario, guarda el avance según `reanudacion.md`. Al retomar, verifica la sesión y el formulario antes de reutilizarlo.
+
 En `portales/` usa el nombre de la plataforma en minúsculas sin espacios ni dominio, por ejemplo `getonboard.md`, `linkedin.md`, `hiringroom.md` o `bne.md`. Laborum y Trabajando.com comparten `laborum_trabajando.md`. Al cambiar de sitio comprueba el consentimiento y lee la guía del destino si existe. Para corporativos sin guía propia usa `portales_corporativos.md`. Si falta una guía, aplica estas reglas y reporta lo aprendido sin datos personales.
 
 ## 6. Lotes

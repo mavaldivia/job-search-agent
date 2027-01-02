@@ -4,6 +4,7 @@ from datetime import datetime
 import pytest
 
 from agente0 import postulaciones
+from agente0.configuracion import editar
 from agente0.datos import ARCHIVO_CONFIGURACION, crear_estructura
 from agente0.esquemas import Configuracion
 from agente0.oportunidades import cambiar_estado, cargar, evaluar, registrar
@@ -324,3 +325,20 @@ def test_un_ranking_guardado_antes_de_b18_se_sigue_leyendo(raiz, ranking):
     archivo.write_text(json.dumps(antiguo), encoding="utf-8")
 
     assert ultimo(raiz).fuera_del_top == []
+
+
+def test_el_tope_levantado_en_la_configuracion_deja_entrar_solo_a_esa_empresa(raiz, ranking):
+    configurar(raiz)
+    de_acme = vacante(raiz, 1, tengo=90, quiero=90, empresa="ACME")
+    de_otra = vacante(raiz, 2, tengo=70, quiero=70, empresa="Otra")
+    for numero in (100, 101):
+        postulaciones.crear(raiz, "Acme", f"Cargo {numero}", url(numero))
+        postulaciones.crear(raiz, "Otra", f"Cargo {numero}", url(numero + 10))
+    assert ranking().en_espera_empresa == [de_acme, de_otra]
+
+    editar(raiz, {"compuerta": {"empresas_sin_tope": {"Acme": "sin limite en Acme"}}})
+    resultado = ranking()
+
+    assert ids(resultado) == [de_acme]
+    assert resultado.en_espera_empresa == [de_otra]
+    assert postulaciones.crear(raiz, "Acme", "Tercera", url(102)).empresa == "Acme"

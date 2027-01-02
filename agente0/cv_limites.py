@@ -18,6 +18,15 @@ from pydantic import BaseModel, ConfigDict
 TOLERANCIA = 0.05
 CABECERA = "(cabecera)"
 
+SECCIONES_INGLES = {
+    "PROFESSIONAL SUMMARY": "PERFIL PROFESIONAL",
+    "WORK EXPERIENCE": "EXPERIENCIA LABORAL",
+    "SKILLS": "HABILIDADES",
+    "PERSONAL PROJECTS": "PROYECTOS PROPIOS",
+    "EDUCATION": "EDUCACIÓN",
+    "LANGUAGES": "IDIOMAS",
+}
+
 _COMENTARIO = re.compile(r"(?<!\\)%.*")
 _SECCION = re.compile(r"\\seccion\{([^}]*)\}")
 _CORTES = re.compile(
@@ -89,6 +98,8 @@ def verificar_texto(tex: str, limites: Limites) -> list[str]:
     problemas = []
     for nombre, medida in medir(tex).items():
         limite = limites.secciones.get(nombre)
+        if limite is None and nombre in SECCIONES_INGLES:
+            limite = limites.secciones.get(SECCIONES_INGLES[nombre])
         if limite is None:
             problemas.append(f"{nombre}: sección que no está en el CV base")
             continue

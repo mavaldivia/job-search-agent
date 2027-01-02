@@ -3,13 +3,14 @@ import os
 from pathlib import Path
 
 from agente0 import oportunidades, postulaciones
-from agente0.datos import cargar_configuracion
+from agente0.datos import bloqueo_exclusivo, cargar_configuracion
 from agente0.esquemas import Priorizacion
 from agente0.ids import url_canonica
 from agente0.oportunidades import Oportunidad
 from agente0.ranking import puntuar
 
 ARCHIVO = "postulaciones.csv"
+BLOQUEO = ".postulaciones.csv.lock"
 STATUS_POR_DEFECTO = "Postulado sin validar"
 # `status` y `notas` son del usuario: validar contra el correo del portal, anotar datos pedidos.
 # `accionables` lo escribe el agente (`poner_accionables`): lo que viene después, por ejemplo una prueba
@@ -111,38 +112,40 @@ def sincronizar(raiz: Path) -> list[str]:
 
     Solo agrega: las filas existentes no se tocan, así que el status, los accionables y las notas sobrevuelven
     a cualquier sincronización. Si el archivo viene con otro orden de columnas o le faltan columnas nuevas, lo
-    reordena y completa sin perder datos ni columnas del usuario. Es idempotente, por lo que dos carriles que lo
-    corran a la vez no pierden filas de forma permanente (la siguiente corrida repone la que quedó fuera).
+    reordena y completa sin perder datos ni columnas del usuario. Es idempotente y serializa las escrituras de
+    los carriles junto con las actualizaciones de accionables.
     Devuelve los ID agregados.
     """
-    archivo = raiz / ARCHIVO
-    existentes: list[str] = []
-    filas: list[dict[str, str]] = []
-    if archivo.exists():
-        existentes, filas = _leer(archivo)
-    campos = _ordenar(existentes)
-    ya_estan = {f["id"] for f in filas}
-    priorizacion = cargar_configuracion(raiz).priorizacion
-    nuevas = [
-        _fila(raiz, p, priorizacion)
-        for p in postulaciones.listar(raiz)
-        if p.fecha_postulacion is not None and p.id not in ya_estan
-    ]
-    if not nuevas and (not archivo.exists() or existentes == campos):
-        return []
-    nuevas.sort(key=lambda f: (f["fecha_postulacion"], f["id"]))
-    _escribir(archivo, campos, filas + nuevas)
-    return [str(f["id"]) for f in nuevas]
+    with bloqueo_exclusivo(raiz / BLOQUEO):
+        archivo = raiz / ARCHIVO
+        existentes: list[str] = []
+        filas: list[dict[str, str]] = []
+        if archivo.exists():
+            existentes, filas = _leer(archivo)
+        campos = _ordenar(existentes)
+        ya_estan = {f["id"] for f in filas}
+        priorizacion = cargar_configuracion(raiz).priorizacion
+        nuevas = [
+            _fila(raiz, p, priorizacion)
+            for p in postulaciones.listar(raiz)
+            if p.fecha_postulacion is not None and p.id not in ya_estan
+        ]
+        if not nuevas and (not archivo.exists() or existentes == campos):
+            return []
+        nuevas.sort(key=lambda f: (f["fecha_postulacion"], f["id"]))
+        _escribir(archivo, campos, filas + nuevas)
+        return [str(f["id"]) for f in nuevas]
 
 
 def poner_accionables(raiz: Path, id_: str, texto: str) -> None:
     """Escribe la columna `accionables` de una postulación (texto vacío la limpia) sin tocar el resto."""
-    archivo = raiz / ARCHIVO
-    if not archivo.exists():
-        raise ValueError(f"no existe {ARCHIVO}: corre `planilla sync` antes")
-    existentes, filas = _leer(archivo)
-    fila = next((f for f in filas if f["id"] == id_), None)
-    if fila is None:
-        raise ValueError(f"la postulación {id_} no está en {ARCHIVO}")
-    fila["accionables"] = texto.strip()
-    _escribir(archivo, _ordenar(existentes), filas)
+    with bloqueo_exclusivo(raiz / BLOQUEO):
+        archivo = raiz / ARCHIVO
+        if not archivo.exists():
+            raise ValueError(f"no existe {ARCHIVO}: corre `planilla sync` antes")
+        existentes, filas = _leer(archivo)
+        fila = next((f for f in filas if f["id"] == id_), None)
+        if fila is None:
+            raise ValueError(f"la postulación {id_} no está en {ARCHIVO}")
+        fila["accionables"] = texto.strip()
+        _escribir(archivo, _ordenar(existentes), filas)

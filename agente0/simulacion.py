@@ -117,7 +117,9 @@ def _resultados(
         motivo = ranking.motivo_de_descarte(o, prio)
         if motivo:
             resultados[o.id] = Resultado(destino="fuera", motivos=[motivo])
-        elif len(otras_activas) >= postulaciones.TOPE_ACTIVAS_POR_EMPRESA:
+        elif len(otras_activas) >= postulaciones.TOPE_ACTIVAS_POR_EMPRESA and not (
+            postulaciones.permiso_sin_tope(config.compuerta, o.empresa)
+        ):
             resultados[o.id] = Resultado(destino="fuera", motivos=["tope_por_empresa: en espera de cupo"])
         elif o.evaluacion is None or set(o.evaluacion.criterios) != set(prio.criterios):
             resultados[o.id] = Resultado(

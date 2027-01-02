@@ -31,6 +31,129 @@ Prueba local con cinco vacantes ficticias en dos portales. Una quedó lista, una
 - `consumo procesos` mide turnos, tokens y USD de lista del principal desde `carriles prechequeo` hasta el comando con `--observaciones` que devuelve un informe válido, ambos incluidos. La lectura posterior del resultado queda fuera. Usar un par por lote y evitar mezclar otras tareas en ese intervalo. La cifra forma parte del gasto del principal. No sumarla otra vez al total.
 - Se probó la medición con transcripciones ficticias, incluidos cortes y errores. Al implementar el cambio aún no había lotes reales medidos. El ahorro neto deberá contrastarse con la cobertura y los envíos confirmados de corridas comparables.
 
+## Listados del navegador (B48)
+
+El 22 de diciembre de 2026 se ensayó la [ruta por lote](../../.claude/skills/actualizar_postulaciones_potenciales/lote_navegador.md) sin abrir portales ni escribir en el perfil real. El CLI propone la página siguiente, interpreta campos por portal, filtra tramos ya cubiertos y reconoce IDs aunque cambie el enlace. Conserva las coincidencias por empresa y cargo para comparar. El cierre explícito anota consultas. La vigencia, lectura y evaluación siguen en la ruta habitual.
+
+Se reconstruyeron tarjetas de oportunidades ya evaluadas con ID de portal reconocible. Se usó un perfil temporal sin historial, una consulta de control por fuente, las mismas fechas de publicación y páginas de 50, 15 y 25 avisos respectivamente. Se compararon los conjuntos de IDs. Las 11 calificadas pasan los umbrales y filtros actuales. Solo cinco tienen fecha comprobada en la ventana de 30 días. Una carece de fecha y cinco son anteriores. Los avisos antiguos se muestran con advertencia.
+
+| Fuente | IDs conservados | Calificadas conservadas | Tokens de referencia | Tokens del resumen |
+|---|---:|---:|---:|---:|
+| Laborum | 20/20 | 5/5 | 1.370 | 719 |
+| Trabajando.com | 24/24 | 1/1 | 1.635 | 838 |
+| LinkedIn Jobs | 81/81 | 5/5 | 3.650 | 2.258 |
+| Total | 125/125 | 11/11 | 6.655 | 3.815 |
+
+La referencia suma tarjetas con URL, empresa, cargo y fecha y la salida de `conocida-lote`. El resumen es la salida completa de `busqueda listados` si el archivo entra directamente al CLI. Ambos usan JSON compacto, salto de línea final y `cl100k_base`. La reducción estimada del texto mostrado es 42,7 %. Por cada una de las cinco calificadas con fecha en ventana son 1.331 y 763 tokens, respectivamente. Transcribir las entradas del piloto a través del modelo añadiría otros 4.840 tokens. En ese caso conviene mantener la ruta habitual.
+
+La muestra solo mide el procesamiento local de tarjetas conocidas. No demuestra cobertura de búsqueda ni ahorro neto por oportunidad nueva. Falta comparar sobre listados originales completos con iguales términos y filtros, revisar cada diferencia y medir captura, navegación, instrucciones, respuestas, caché, lecturas y cierre. Las pruebas locales incluyen páginas repetidas y fuera de secuencia, tramos pendientes, intervalos de carga, cupos compartidos, cortes, reintentos y cambios de formato.
+
+El 23 de diciembre se añadió la comparación opcional por página de los IDs de la ruta habitual y la captura por código. Se compara antes de aplicar los filtros y se informa el motivo de las omisiones en el resumen. En una prueba con tres IDs de referencia y tres capturados, un aviso repetido encubría el que faltaba. El CLI detectó ambas diferencias aunque coincidían los recuentos, rechazó el cierre y permitió registrar después de corregir el lote. La comparación queda lista para utilizarse con capturas reales.
+
+## Lecturas agrupadas del navegador (B49)
+
+El 23 de diciembre se probaron las funciones del [piloto de lectura](../../.claude/skills/postular/lecturas_lote.md) en Chromium con HTML ficticio servido en memoria. Enumeran los controles, comparan valores aprobados, reconocen mensajes de confirmación de seis portales y leen las tarjetas DOM de LinkedIn. Las pruebas cubren cambios de página y de parámetros, ámbitos ambiguos, controles ocultos o deshabilitados, adjuntos, avisos de confirmación pendientes y tarjetas repetidas. La confirmación definitiva sigue requiriendo la evidencia habitual.
+
+Medición de 24 campos de texto ya completados. Las tres rutas vieron los mismos valores válidos. Se contaron únicamente código JavaScript, entrada del CLI y texto de respuesta mediante `cl100k_base`.
+
+| Ruta | Llamadas al navegador | Tokens de JS enviado | Tokens de respuesta | Tokens adicionales del CLI | Total |
+|---|---:|---:|---:|---:|---:|
+| Lecturas individuales | 24 | 672 | 504 | 0 | 1.176 |
+| Lectura manual agrupada | 1 | 100 | 482 | 0 | 582 |
+| Verificador generado | 1 | 2.227 | 106 | 2.985 | 5.318 |
+
+El verificador agrupado devuelve un resultado por campo (78,0 % menos tokens de respuesta que la agrupación manual). Cuando el modelo recibe el código generado y tiene que volver a enviarlo al navegador, el total supera el de la ruta manual. La hipótesis de transferencia directa dejaría 864 tokens entre la entrada del CLI y la respuesta, sin el código en el contexto del modelo. La prueba no mide turnos del modelo, caché ni el costo de verificar visualmente estados ambiguos. Se mantiene la agrupación manual como ruta habitual. Para cerrar B49 falta una comparación sobre recorridos reales y una transferencia que justifique el ahorro neto.
+
+## Escrituras concurrentes (avance B50)
+
+El 23 de diciembre se adelantó la protección independiente de los archivos compartidos por carriles. La asignación de CV toma un bloqueo por usuario antes de leer el ID actual y calcular el siguiente, y publica el archivo completo en una operación atómica. La planilla toma otro bloqueo común para sincronizar y modificar accionables. Reutilizan el mecanismo de exclusión de la creación de postulaciones.
+
+Pruebas con procesos CLI simultáneos en perfiles temporales. Ocho solicitudes de ID para seis carpetas conservaron seis IDs únicos y los dos repetidos devolvieron sus IDs originales. Dos confirmaciones paralelas y una actualización de accionables conservaron las tres filas y el texto de la actualización, con una sincronización posterior sin altas pendientes. Los bloqueos coordinan los comandos del agente. La suite completa quedó con 556 pruebas aprobadas y una omitida en esta primera etapa.
+
+## Reanudación de postulaciones (B50)
+
+El 23 de diciembre se completó el [procedimiento de recuperación](../../.claude/skills/postular/reanudacion.md) con `postulacion guardar-avance` y `postulacion reanudar`. El avance queda dentro de la oportunidad privada, con el paso verificado, las respuestas documentadas, la ruta del CV, las huellas del PDF y de la auditoría y los pendientes. Puede guardarse antes de crear una postulación. Al reanudar, el estado registrado del envío prevalece; todo dato recuperado exige revalidación de la sesión, el formulario, el respaldo y los permisos actuales.
+
+En perfiles ficticios se simuló el cierre de sesión antes de congelar el envío, después de congelarlo y antes del clic, después del clic y antes del acuse, y dentro del CLI al persistir el estado confirmado. Los comandos se ejecutaron en procesos independientes. Se recuperaron los textos y la versión del CV, se detectaron modificaciones del PDF y de la auditoría, se mantuvo la pausa incluso tras verificar un no envío y dos intentos simultáneos sobre la misma vacante produjeron una sola instantánea. El segundo escenario recuperó un intento no enviado tras comprobarlo; el tercero confirmó el intento existente. El corte dentro del CLI recuperó el estado a partir de la evidencia y el evento persistidos, sin duplicar la confirmación. Solo hubo una fila en la planilla del caso con reintento verificado.
+
+El piloto es local; queda por medir el ahorro de una preparación interrumpida y la revalidación efectiva en un formulario real. No se realizaron envíos reales para estas pruebas. Un registro local incoherente se detiene para revisión. B48 y B49 aún requieren su contraste en el navegador real, cuyo acceso a pestañas no estaba disponible.
+
+## Bloques auditados de CV (avance B51)
+
+El [piloto](../../.claude/skills/adaptar_cv/bloques_auditados.md) registra versiones privadas de un fragmento literal de un CV adaptado, junto con sus respaldos en el perfil y referencia a la aprobación. La consulta se limita a familia e idioma. Comprueba la versión vigente del CV base y las huellas del perfil, PDF, auditoría, resumen y archivos de base. Si cambia el perfil o falta un respaldo, la consulta omite el fragmento hasta su revisión.
+
+Tres pruebas con material ficticio comprobaron el versionado, recuperación idempotente, consulta por familia e idioma, invalidez ante cambios de perfil o base y rechazo de fragmentos o evidencias ausentes. Con B50 y B51, la suite completa dio 564 pruebas aprobadas y una omitida, incluidas las pruebas de PDF y navegador local. El piloto aún no se aplicó al CV real. Queda por contrastar adaptaciones completas en las mismas vacantes y medir el costo de recuperación junto con la verificación de veracidad, formato y revisión. Ahorro de B51 pendiente de medición.
+
+## Reproducción de capturas reales (B48 y B49)
+
+El 23 de diciembre se recuperaron dos resultados históricos completos de la herramienta JavaScript de búsqueda, uno de Laborum y uno de Trabajando.com. Se conservaron todas las tarjetas de cada respuesta, hasta las descartadas a simple vista. Se reconstruyó un DOM local con los enlaces y el texto de las tarjetas y se ejecutó el nuevo adaptador de listados de B49 en Chromium, con las cargas externas bloqueadas. En paralelo se pasaron los campos de las tarjetas a B48, con IDs de referencia extraídos de los enlaces. No se abrió ningún portal ni se escribió en el perfil real.
+
+| Fuente | IDs de referencia | IDs B48 | IDs B49 | Tokens respuesta original | Tokens B48 resumen | Tokens B49 respuesta | Tokens B49 script |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Laborum | 8 | 8 | 8 | 1.234 | 322 | 746 | 1.103 |
+| Trabajando.com | 15 | 15 | 15 | 1.285 | 473 | 797 | 1.108 |
+| Total | 23 | 23 | 23 | 2.519 | 795 | 1.543 | 2.211 |
+
+Al comparar las listas de IDs, no hubo faltantes ni adicionales. El DOM quedó idéntico. El resumen B48 redujo el texto de salida 68,4 % y la respuesta B49 38,7 %, usando `cl100k_base`. Si el script B49 pasa por el modelo en cada llamada, su texto más la respuesta suman 3.754 tokens, frente a 2.519 de la respuesta original. La estimación excluye el script original y las demás etapas del agente. Las tarjetas tenían fechas relativas, que se dejaron sin fecha exacta. Se preservó el texto de cada captura, aunque la reconstrucción no conserva la estructura HTML original ni acredita la cobertura global del portal. El host de acceso al navegador del usuario no estaba disponible. Queda pendiente contrastar páginas reales sucesivas, la transferencia directa, las vacantes calificadas y el costo total. Se mantiene el procedimiento de búsqueda utilizado hasta ahora.
+
+## Reproducción de un fragmento auditado (B51)
+
+El 23 de diciembre se tomó un fragmento literal compartido por dos CV históricos de una misma familia. El de origen tenía revisión independiente aprobada. Se cotejó el fragmento con cuatro extractos vigentes del perfil, se registró y recuperó en una copia temporal privada y se reconstruyó el CV de referencia. El LaTeX y el texto extraído de las dos compilaciones del PDF fueron idénticos. La comprobación de formato dio cero problemas.
+
+El fragmento representaba 53 tokens, el registro inicial 310, la respuesta de recuperación 334 y el CV de referencia 2.538 (`cl100k_base`). El costo de registrar y recuperar un único fragmento puede superar la redacción de ese fragmento. No se midió el costo de una adaptación completa ni se acredita ahorro neto. La referencia contenía otra afirmación cuya cifra había sido reemplazada en el perfil. Se excluyó esa afirmación de la reutilización y la referencia histórica sin una auditoría nueva carece de aprobación para esta prueba de calidad.
+
+La prueba mostró que una carpeta de CV base puede conservar su fecha mientras cambia su contenido. A partir de ahora la guía de adaptación pide guardar la huella SHA-256 del original en el resumen. El registro de bloques contrasta esa huella con la base vigente. Una fuente histórica sin huella coincidente exige declarar la revalidación del fragmento contra la evidencia actual. Las huellas del perfil y archivos auditados siguen verificándose en cada consulta. Falta la comparación de adaptaciones nuevas de principio a fin. La prueba temporal no se usó para postular.
+
+En la continuación se incorporó la vista `cv bloques <familia> <idioma> --referencias`, que devuelve marcadores versionados y líneas del perfil, y `cv resolver-bloques`, que expande los marcadores a texto literal sin escribir el CV. El código comprueba que la versión sigue vigente y rechaza referencias incompletas, repetidas o a versiones anteriores. Se habilitó también la comprobación de los encabezados canónicos en inglés usando los límites de la base española, con pruebas de regresión.
+
+Se revalidaron cuatro fragmentos de un CV inglés aprobado, con once líneas de respaldo actual, en una copia temporal privada. La vista completa de recuperación ocupó 1.139 tokens y la compacta 379 (66,7 % menos). Sustituir los cuatro fragmentos por marcadores redujo el texto del borrador de 2.049 a 1.909 tokens. La expansión reconstruyó exactamente el LaTeX histórico y pasó los límites en inglés. Se usó `cl100k_base`; la diferencia cuantifica texto transferido, no el costo de una adaptación nueva ni de la revisión independiente. Se preparó la comparación completa con dos vacantes, misma base, orden de variantes contrabalanceado y modelo Sonnet 5.6. La llamada de prueba de conexión funcionó con datos ficticios; la ejecución con antecedentes reales requiere autorización explícita de su transmisión al proveedor de modelo.
+
+Tras la ampliación de B51, la suite completa dio 572 pruebas aprobadas y una omitida. La guardia de privacidad pasó.
+
+## Comparación completa (B51)
+
+El 23 de diciembre, con autorización expresa del usuario para el uso de Claude Code, se ejecutó un A/B con dos vacantes reales comparables en inglés de la misma familia de CV. Cada una tuvo una adaptación directa desde la base (A) y otra con referencias a la biblioteca auditada (B). Se usó `claude-sonnet-5-6` en sesiones independientes, iguales antecedentes profesionales, límites, publicaciones, formato de respuesta y rúbrica de 11 requisitos por vacante. Se alternó el orden A/B y B/A. Las cuatro variantes tuvieron revisor independiente sin etiqueta de variante. Se excluyeron los datos de contacto y de configuración de las solicitudes al modelo y se conservaron en la plantilla local los campos que corresponden al CV. La prueba se realizó en copias privadas, sin envíos ni cambios a los registros de oportunidades.
+
+Antes del A/B se revalidaron doce fragmentos de un CV de origen aprobado. Los doce quedaron vigentes. La biblioteca compacta ocupó 1.102 tokens frente a 3.898 de la vista completa (`cl100k_base`). En los dos CV experimentales finales se expandieron 8 y 10 referencias, respectivamente, y la expansión evitó redactar 191 y 325 tokens del cuerpo medidos con ese mismo estimador. El costo del registro se mide aparte.
+
+| Vacante y ruta | Turnos | Entrada | Escritura de caché | Lectura de caché | Salida | USD lista |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 A | 4 | 4 | 53.889 | 0 | 14.296 | 0,358524 |
+| 1 B | 8 | 8 | 113.827 | 2.906 | 30.184 | 0,757455 |
+| 2 A | 4 | 4 | 53.556 | 1.453 | 16.602 | 0,380397 |
+| 2 B | 4 | 4 | 56.116 | 754 | 16.761 | 0,392157 |
+| **Total A** | **8** | **8** | **107.445** | **1.453** | **30.898** | **0,738921** |
+| **Total B** | **12** | **12** | **169.943** | **3.660** | **46.945** | **1,149612** |
+| Registro inicial de 12 bloques | 2 | 2 | 25.152 | 0 | 2.417 | 0,124782 |
+
+Son valores de uso y costo de lista devueltos por Claude Code, incluida la revisión y los reintentos; el precio de lista sirve como comparación, independiente del cobro del plan. La ruta B costó 55,6 % más, incluso excluyendo el registro inicial. Incluyéndolo, la diferencia fue 72,5 %. Los tokens totales por ruta, incluida entrada, caché y salida, fueron 139.804 y 220.560 (+57,8 %). En sensibilidad, considerando solo adaptación y revisión de primera pasada en ambas vacantes, A costó USD 0,738921 y B USD 0,761757 (+3,1 %). La corrección de B en la primera vacante explica la mayor parte de la diferencia final; el razonamiento aumentó en primera pasada pese a que se evitó redactar texto literal.
+
+| Vacante y ruta | Cubiertos | Parciales | Brechas | Afirmaciones sin respaldo al cierre | Revisión final |
+|---|---:|---:|---:|---:|---|
+| 1 A | 4 | 5 | 2 | 0 | Aprobada |
+| 1 B | 3 | 6 | 2 | 0 | Aprobada tras una corrección |
+| 2 A | 6 | 4 | 1 | 0 | Aprobada |
+| 2 B | 3 | 7 | 1 | 0 | Aprobada |
+| **Total A** | **10** | **9** | **3** | **0** | **2/2** |
+| **Total B** | **6** | **13** | **3** | **0** | **2/2** |
+
+En la ruta B de una vacante, el revisor solicitó restituir hechos del maestro e incluir más contexto; no encontró afirmaciones sin respaldo. Los revisores aplicaron distinto énfasis a la omisión de un dato opcional de la base, por lo que el costo de primera pasada ofrece una comparación adicional. Cada PDF final compiló en dos páginas, pasó la comprobación de límites, fuentes y extracción. Los cuatro habían dejado una palabra de un curso en una línea aislada; se abrevió la expresión de duración con el mismo dato en todos y se recompiló, sin otra llamada de modelo. La revisión visual y el segundo extractor confirmaron formato legible y ninguna palabra aislada. No se congeló una instantánea de envío por tratarse de CV experimentales.
+
+**Resultado.** B51 se cierra como prueba de optimización completada. Con esta muestra de dos vacantes, la recuperación literal no demostró ahorro neto ni cobertura equivalente. Se conserva la adaptación habitual; el mecanismo de bloques versionados, referencias y validación en inglés permanece disponible para un futuro ensayo. Los detalles, variantes y revisiones quedaron almacenados en el directorio privado `medicion/b51/2026-12-23/`.
+
+## Rendimiento por fuente, familia y primer contacto (B52)
+
+`python -m agente0 medicion rendimiento` genera el acumulado y las ventanas de la configuración D17. Se cruzan las altas de oportunidades, las consultas registradas, las confirmaciones acreditadas por B44 y el primer contacto asociado a cada envío. Las oportunidades se cuentan una sola vez por ID y se atribuyen a la primera fuente registrada. Los envíos se agrupan también por el portal efectivo de la instantánea. Se aplican los umbrales y filtros vigentes a las evaluaciones comparables, incluyendo las de oportunidades ya postuladas; las evaluaciones faltantes o incompatibles se muestran aparte. Las tasas corresponden a la cohorte del envío y se marca si hay pocos contactos o la ventana está inmadura.
+
+- Cada tarea de búsqueda con consumo observable conserva las consultas que se pudieron relacionar por el método de `consumo procesos`. Las tareas con fuentes o familias múltiples o sin vínculo suficiente se agrupan sin atribución única. Los tokens incluyen entrada, caché escrita y leída y salida. En búsqueda, el cociente completo exige cobertura de las consultas registradas y evaluaciones comparables. Se informa también un cociente con los tokens observados, que puede tener cobertura parcial.
+- Por envío se suman únicamente los tokens atribuibles de B44. Se indica cuántos envíos tienen costo y se muestra la media de los medidos. El cociente de toda la cohorte y el de envío por primer contacto quedan nulos cuando falta el costo de algún envío. El cociente de búsqueda más envío por primer contacto exige además cobertura de las consultas registradas. Los cocientes sin denominador quedan nulos. Los costos de coordinación y otros gastos compartidos de B44 quedan fuera de estos cocientes.
+- Las horas se muestran en el total del período porque las revisiones semanales registran el esfuerzo global. Se cuentan los días declarados y las revisiones que cruzan un límite, para las que no se inventa una distribución entre ventanas, portales o familias.
+- Las evaluaciones y consultas pueden incluir `familia` cuando el agente la identifica con respaldo. El archivo opcional privado `medicion/familias.json` admite las claves `oportunidades` (ID a familia), `consultas` (término a familia) y `metodo`. Los datos clasificados directamente tienen prioridad sobre el mapa histórico. Las oportunidades que carecen de clasificación quedan visibles en su propio grupo. Para búsquedas que cruzan familias, los costos no se distribuyen por estimaciones.
+
+La validación del 23 de diciembre comprobó el comando con todo el historial local y concilió los conteos por fuente y portal efectivo. Había cargas históricas sin atribución completa y una muestra todavía insuficiente de contactos. Se guardó un mapa privado provisional con las coincidencias únicas de títulos y términos de la taxonomía confirmada, corroborando el cargo con la publicación literal cuando estaba disponible. La clasificación persiste aparte y puede revisarse. El reporte queda operativo y puede usarse en las revisiones semanales mientras se acumulan datos comparables.
+
+Validación conjunta de B48–B52: 570 pruebas aprobadas y una omitida en `revenAI`, incluidas las compilaciones locales de PDF y las páginas de prueba de Chromium. La guardia de privacidad no encontró datos privados en lo versionado.
+
 ## Vistas compactas del CLI (B45)
 
 Comparación local del 21 de diciembre de 2026 sobre los mismos registros. Se midió la salida UTF-8 de cada comando, incluido el salto de línea final. Los tokens se estimaron con `tiktoken` y `cl100k_base` como referencia reproducible. Claude puede contar distinto. Las cifras excluyen las consultas de detalle y el resto de la conversación.
@@ -154,6 +277,7 @@ Navegador y web, USD estimados en 30 días (mediana de las últimas 3 corridas p
 | 22 dic (/todos, B42) | cola de pendientes de a una vacante, todo en el principal y sin subagentes, con aprobación del usuario en cada paso | sin medir (sesión larga, compactada) | lo más caro: recorrer los formularios con capturas y clics sueltos. Aplicado: lecciones en `portales/`; rellenar los campos con una sola llamada de JS y agrupar clic, espera y captura |
 | 22 dic (/postular100) | postular100: 8 búsquedas por fuente, pre-chequeo de 9 vacantes en el principal y 2 preparaciones; 2 envíos confirmados | 6,67 al registrar (subagentes 4,88 en 13; principal 1,79, contexto inicial 46 k, máx 165 k) | el pre-chequeo evitó 7 lanzamientos y los 2 lanzados enviaron. Lo más caro: búsqueda en LinkedIn (~0,94). Sin cambios |
 | 22 dic (cola de a una, tras /postular100) | 8 pendientes vistas con el usuario; 4 envíos confirmados (uno enviado por el usuario), 2 descartadas, 2 en espera | sin medir (sesión compactada) | 6 subagentes de preparación; el chequeo del tope de renta y del ajuste antes de lanzarlos habría ahorrado el de Get on Board |
+| 22 dic (/actualizar_postulaciones_potenciales, Codex) | 8 fuentes: 4 recorridas por CLI y 4 mediante respaldo web público parcial autorizado; actualización de términos usada en búsqueda por código e índice web; 3 altas evaluadas, 2 superan ambos umbrales, 1 descartada por filtro | sin medir (el análisis de consumo existente corresponde a sesiones de Claude Code) | el acceso a Chrome falló; el listado de Himalayas fue el cuello de botella (213 pedidos en segundo plano). Agrupar registros por CLI redujo solicitudes de aprobación. Sin cambios en código ni en los procedimientos |
 | 23 dic (/postular100 y envíos de a uno) | búsqueda, ranking y 4 envíos confirmados, aprobados de a uno | 9,52 al registrar (principal 3,26 en 112 turnos, contexto máx 167 k; subagentes 3) | lo más caro: la corrida con sesión larga y releer formularios con capturas. Aplicado: lección de Eightfold; guardar las respuestas repetidas por empresa |
 | 23 dic (/postula_sin_buscar100) | Top de 3 vacantes, pre-chequeo en el principal, sin subagentes; 0 envíos (1 pide cuenta, 1 destino que no carga, 1 en consulta por tope de empresa) | 0,79 (todo en el principal) | el pre-chequeo evitó los 3 lanzamientos; lo más caro fue esperar la pestaña intermedia de Himalayas. Sin cambios |
 | 23 dic (/postula_sin_buscar100, continuación y cierre) | el usuario levantó topes para un grupo de empresas: 3 adaptaciones y 3 envíos confirmados, aprobados de a uno (uno enviado por el usuario), sin subagentes | 5,21 la sesión completa (principal, 135 turnos, contexto máx 166 k) | lo más caro: adaptar y enviar en el principal; dos primeros envíos no quedaron y hubo que verificarlos. Aplicado: lección en `portales/` y exención del límite diario |
@@ -161,3 +285,4 @@ Navegador y web, USD estimados en 30 días (mediana de las últimas 3 corridas p
 | 29 dic (/postular100) | búsqueda en 8 fuentes con un subagente cada una, revisión de correo y 1 preparación; 1 envío confirmado, aprobado por el usuario | 6,61 antes del cierre (subagentes 4,58 en 10; principal 2,03, contexto inicial 49 k, máx 161 k) | lo más caro: búsqueda en LinkedIn (~0,98) y la preparación (~0,74). El pre-chequeo en el principal leyó las preguntas antes de adaptar el CV y evitó rehacerlo. Sin cambios |
 | 30 dic (/postular100) | búsqueda en 9 fuentes con un subagente cada una, revisión de correo y 1 preparación; 1 envío confirmado, aprobado por el usuario | 5,11 en la sesión (subagentes 3,71 en 10; principal 1,40, contexto inicial 49 k, máx 165 k) | lo más caro: búsqueda en LinkedIn (~0,78) y la preparación (~0,62). Cuatro fuentes por código o portal propio no dieron altas. Sin cambios |
 | 30 dic (/todos, B33 y B38) | 2 subagentes de sueldos (Sonnet 0,38 y Haiku 0,02), contraste web contra API y verificación de fuentes en el principal | 0,95 antes de verificar fuentes (principal 0,55) | lo más caro: el principal; sin cambio de modelo |
+| 31 dic (/postular100) | búsqueda en 18 fuentes con un subagente cada una, revisión de correo, prechequeo de 9 vacantes y 2 preparaciones detenidas (login y texto sin aprobar); 0 envíos | 12,67 en la sesión (subagentes 10,69 en 15; principal 1,98, contexto inicial 49 k, máx 165 k) | lo más caro: la búsqueda (Trabajando.com 1,53, portales corporativos 1,21, LinkedIn 1,21). Propuesta: saltar en la corrida diaria las fuentes que no dan altas en varias corridas y revisarlas cada semana |

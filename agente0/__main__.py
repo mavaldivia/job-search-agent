@@ -5,6 +5,8 @@ from pathlib import Path
 
 from agente0 import (
     autonomia,
+    avances,
+    bloques_cv,
     busquedas,
     carriles,
     chiletrabajos,
@@ -14,8 +16,10 @@ from agente0 import (
     fuentes,
     getonboard,
     himalayas,
+    listados,
     medicion,
     mercado,
+    navegador,
     oportunidades,
     planilla,
     postulaciones,
@@ -46,7 +50,9 @@ USO = (
     "uso: python -m agente0 init | configuracion ver [--seccion <campo>] | revision ultima | revision registrar (JSON por stdin)"
     " | recordatorio pendientes | recordatorio preguntado|operacion|ultima <experiencia|cv_base|configuracion|terminos>"
     " | cv calibrar <archivo.tex> <paginas> | cv verificar <archivo.tex> <limites.json> | cv id <carpeta del CV adaptado> (ID numérico)"
+    " | cv bloque-guardar (JSON por stdin) | cv bloques <familia> <es|en> [--referencias] | cv resolver-bloques <familia> <es|en> (TeX por stdin, piloto)"
     " | postulacion crear | postulacion ver|intentar|confirmar|fallido|evento|recompensar|finalizar <id> (JSON por stdin salvo ver y recompensar)"
+    " | postulacion guardar-avance <id> (JSON por stdin) | postulacion reanudar <id>"
     " | planilla sync (agrega a postulaciones.csv las postulaciones confirmadas que falten)"
     " | planilla accionables <id> (texto por stdin; vacío la limpia)"
     " | privacidad [--hook] [<repo>] (busca datos del usuario en lo versionado; sale con error si los hay)"
@@ -57,6 +63,8 @@ USO = (
     " | oportunidad evaluar|estado|renta <id> (JSON por stdin)"
     " | ranking generar|ultimo [--compacto] | ranking revisar-descartes | fuentes listar | fuentes guardar|agregar (JSON por stdin)"
     " | busqueda resumen | busqueda vistas | busqueda consulta|vista|pendiente|cupo|conocida|conocida-lote (JSON por stdin)"
+    " | busqueda listados|registrar-listados (JSON por stdin)"
+    " | navegador script formulario|verificar|confirmacion|listado (JSON por stdin)"
     " | busqueda terminos | busqueda terminos-guardar (JSON por stdin: lista de términos)"
     " | getonboard|chiletrabajos|himalayas|takealuk listar | ... leer <n>... | ... registrar (JSON por stdin: evaluaciones, descartadas)"
     " | autonomia evaluar <id> (JSON por stdin: portal, juicios) | autonomia matriz [nivel] | autonomia aviso <nivel>"
@@ -66,15 +74,25 @@ USO = (
     " | carriles prechequeo [--rentas|--observaciones] (con opción: JSON por stdin)"
     " | consumo [N] (gasto de las últimas N sesiones, por etapa; 1 si no se indica) | consumo procesos (costo por tipo) | consumo envios (principal por envío, sesión limpia contra larga)"
     " | resumen semanal [desde hasta] | resumen revisado (JSON por stdin: horas_esfuerzo, nota, desde y hasta opcionales)"
-    " | medicion ventanas | medicion respuestas"
+    " | medicion ventanas | medicion respuestas | medicion rendimiento"
     " | mercado listar | mercado guardar (JSON por stdin) | mercado evaluar <id> (JSON por stdin: rol, seniority, mercado, presencialidad, evidencia)"
     " | renta factor ver <pais> <liquido> | renta factor guardar (JSON por stdin: pais, factor)"
     " | renta convertir (JSON por stdin: liquido, pais, a_bruto, tasa)"
 )
-ACCIONES_POSTULACION = ("crear", "ver", "intentar", "confirmar", "fallido", "evento", "recompensar", "finalizar")
+ACCIONES_POSTULACION = (
+    "crear", "ver", "intentar", "confirmar", "fallido", "evento", "recompensar", "finalizar",
+    "guardar-avance", "reanudar",
+)
 
 
 def main(argv: list[str]) -> int:
+    if argv[:2] == ["navegador", "script"] and len(argv) == 3:
+        try:
+            print(navegador.script(argv[2], navegador.Lectura.model_validate_json(sys.stdin.read())))
+        except (ValueError, TypeError) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 1
+        return 0
     if argv[:3] == ["configuracion", "ver", "--seccion"] and len(argv) == 4:
         return _datos(argv)
     if argv in (["init"], ["configuracion", "ver"], ["revision", "ultima"], ["revision", "registrar"]):
@@ -128,6 +146,12 @@ def main(argv: list[str]) -> int:
         return _ranking_o_fuentes(argv[0], argv[1], compacto=True)
     if argv[:1] in (["ranking"], ["fuentes"]) and len(argv) == 2:
         return _ranking_o_fuentes(argv[0], argv[1])
+    if argv == ["cv", "bloque-guardar"]:
+        return _bloques_cv(argv[1:])
+    if argv[:2] == ["cv", "bloques"] and (len(argv) == 4 or (len(argv) == 5 and argv[-1] == "--referencias")):
+        return _bloques_cv(argv[1:])
+    if argv[:2] == ["cv", "resolver-bloques"] and len(argv) == 4:
+        return _bloques_cv(argv[1:])
     if len(argv) == 4 and argv[:2] == ["cv", "calibrar"] and argv[3].isdigit():
         print(calibrar(Path(argv[2]).read_text(encoding="utf-8"), int(argv[3])).model_dump_json(indent=2))
         return 0
@@ -230,12 +254,16 @@ def _postulacion(accion: str, resto: list[str]) -> int:
             raise ValueError("`crear` no lleva ID; las demás acciones sí.")
         if accion == "ver":
             resultado = postulaciones.cargar(raiz, resto[0])
+        elif accion == "reanudar":
+            resultado = avances.reanudar(raiz, resto[0])
         elif accion == "recompensar":
             resultado = postulaciones.recompensar(raiz, resto[0], cargar_configuracion(raiz).recompensa_primer_contacto)
         else:
             datos = json.loads(sys.stdin.read())
             if accion == "crear":
                 resultado = postulaciones.crear(raiz, **datos)
+            elif accion == "guardar-avance":
+                resultado = avances.guardar(raiz, resto[0], avances.Avance.model_validate(datos))
             elif accion == "intentar":
                 solicitud = autonomia.SolicitudEnvio.model_validate(datos)
                 resultado = postulaciones.intentar_envio(
@@ -254,6 +282,25 @@ def _postulacion(accion: str, resto: list[str]) -> int:
                 resultado = postulaciones.finalizar(raiz, resto[0], **datos)
         print(resultado.model_dump_json(indent=2))
     except (DatosError, ValueError, TypeError, OSError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _bloques_cv(argv: list[str]) -> int:
+    try:
+        raiz = datos_dir()
+        if argv[0] == "bloque-guardar":
+            resultado = bloques_cv.guardar(raiz, bloques_cv.Bloque.model_validate_json(sys.stdin.read()))
+            print(resultado.model_dump_json(indent=2))
+        elif argv[0] == "resolver-bloques":
+            sys.stdout.write(bloques_cv.resolver(raiz, argv[1], argv[2], sys.stdin.read()))
+        elif len(argv) == 4 and argv[3] == "--referencias":
+            print(json.dumps(bloques_cv.referencias(raiz, argv[1], argv[2]), ensure_ascii=False, separators=(",", ":")))
+        else:
+            resultados = bloques_cv.listar(raiz, argv[1], argv[2])
+            print(json.dumps([r.model_dump(mode="json") for r in resultados], ensure_ascii=False, indent=2))
+    except (DatosError, ValueError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0
@@ -371,6 +418,10 @@ def _busqueda(accion: str) -> int:
             return 0
         elif accion == "conocida-lote":
             _compacto(busquedas.conocida_lote(raiz, json.loads(sys.stdin.read())))
+            return 0
+        elif accion in ("listados", "registrar-listados"):
+            lote = listados.Lote.model_validate_json(sys.stdin.read())
+            _compacto(listados.procesar(raiz, lote, registrar=accion == "registrar-listados"))
             return 0
         elif accion in ("consulta", "vista", "pendiente", "cupo", "conocida"):
             entrada = json.loads(sys.stdin.read())
@@ -509,10 +560,13 @@ def _resumen(resto: list[str]) -> int:
 
 def _medicion(accion: str) -> int:
     try:
-        if accion not in ("ventanas", "respuestas"):
+        if accion not in ("ventanas", "respuestas", "rendimiento"):
             print(USO, file=sys.stderr)
             return 2
         raiz = datos_dir()
+        if accion == "rendimiento":
+            _compacto(medicion.rendimiento(REPO, raiz))
+            return 0
         _imprimir(medicion.ventanas(raiz) if accion == "ventanas" else medicion.respuestas(raiz))
     except (DatosError, ValueError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)

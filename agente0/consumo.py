@@ -178,6 +178,7 @@ def _leer_sesion(archivo: Path, skills: set[str]):
         if propios:
             datos = {
                 "descripcion": meta.get("description", hijo.stem),
+                "identificador": meta.get("toolUseId") or hijo.stem,
                 "etapa": etapa,
                 "turno": posicion,
                 "prompt": prompt,
@@ -656,3 +657,37 @@ def por_envios(repo: Path, datos: Path) -> dict:
         "envios": envios,
         "corridas": atribucion.corridas,
     }
+
+
+def para_rendimiento(repo: Path, datos: Path, consultas: list) -> tuple[list[dict], list[dict]]:
+    """Reutiliza la atribución B44 y conserva los lotes de búsqueda enlazados al registro."""
+    archivos, skills = _sesiones(repo, permitir_vacio=True)
+    atribucion = _Atribucion(datos)
+    indices = {id(consulta): i for i, consulta in enumerate(consultas)}
+    candidatos = []
+    coincidencias = Counter()
+    vistos = set()
+    for archivo in archivos:
+        turnos, subagentes = _leer_sesion(archivo, skills)
+        atribucion.registrar(archivo.stem, turnos, subagentes)
+        buscadores = [s for s in subagentes if _proceso(s["descripcion"]) == PROCESOS[0][0]]
+        for hijo, _, propias in _consultas_por_subagente(buscadores, consultas):
+            gasto = Counter()
+            for turno in hijo["turnos"]:
+                clave = (hijo["identificador"], turno["mensaje"], turno["fecha"])
+                if clave in vistos:
+                    continue
+                vistos.add(clave)
+                gasto.update(turno["tokens"])
+                gasto["costo"] += round(turno["usd"] * ESCALA_USD)
+            if not gasto or hijo["fin"] is None:
+                continue
+            enlaces = [indices[id(c)] for c in propias]
+            coincidencias.update(enlaces)
+            candidatos.append((hijo["fin"].astimezone().date(), enlaces, _consumo(gasto)))
+    lotes = []
+    for fecha, enlaces, gasto in candidatos:
+        # Una consulta que coincide con dos tareas no permite asignar el costo a ninguna de ellas.
+        validos = enlaces if all(coincidencias[i] == 1 for i in enlaces) else []
+        lotes.append({"fecha": fecha, "consultas": validos, "consumo": gasto})
+    return atribucion.envios(), lotes
