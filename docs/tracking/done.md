@@ -97,3 +97,5 @@
 - [x] **B58 · Actualizar las rutas de la BNE** (2027-01-02): fuente y guía pasan a `bne.gob.cl`; los dos dominios cuentan como el mismo aviso, sin cambiar los ID ya guardados. Las fichas del dominio anterior seguían respondiendo.
 - [x] **B59 · Aplicar en el ranking el levantamiento del tope por empresa** (2027-01-02): `compuerta.empresas_sin_tope` en la configuración, leído por ranking, carriles, compuerta, simulación y creación de postulaciones.
 - [x] **B64 · Cerrar los pasos que se pidieron por correo** (2027-01-02): verificado en cada portal y en el correo; lo que sigue abierto quedó en `accionables` y lo completa el usuario.
+- [x] **B67 · No pasar por alto rechazos con asunto de acuse de recibo** (2027-01-02): un correo titulado como agradecimiento por postular era un rechazo y estuvo más de dos semanas sin registrar.
+  - Cerrado el 2027-01-02: `.claude/skills/revisar_correo/SKILL.md` abre todo correo de una empresa o portal con postulación, aunque parezca acuse de recibo, y clasifica por el cuerpo completo; la búsqueda suma los términos de agradecimiento. Sin probar en una revisión real: se ve en la corrida de B65.

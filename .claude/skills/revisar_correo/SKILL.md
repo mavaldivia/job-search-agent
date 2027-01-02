@@ -40,14 +40,14 @@ Usar siempre el buscador del correo, no recorrer la lista (en una pestaña de fo
 | Spam | segunda búsqueda con `in:spam` (la normal lo excluye; se borra a los 30 días) | carpeta `/mail/junkemail` y buscar con esa carpeta como alcance |
 
 Términos, en dos pasadas:
-1. Respuestas: entrevista, interview, "tu postulación", "proceso de selección", candidatura, "your application", "for applying".
+1. Respuestas: entrevista, interview, "tu postulación", "proceso de selección", candidatura, "your application", "for applying", "gracias por postular", "gracias por tu interés", "thank you for your interest".
 2. Cierres y pasos: lamentablemente, unfortunately, "otro candidato", "otro perfil", "cierre del proceso", avanzaste, "siguiente etapa", "completa tu postulación", "complete your application".
 
 3. Confirmaciones: en el asunto, postulación, postular, solicitud, application, applying, candidatura; el texto "recibimos tu postulación" o "thank you for applying".
 
 Sumar el nombre de las empresas con postulación abierta que no hayan aparecido.
 
-El asunto no basta: un "Tu actualización de <empresa>" o "Hemos recibido tu postulación" puede traer un rechazo o no. Abrir los que no sean claramente un acuse de recibo o publicidad. Antes de un clic o de escribir, tomar una captura. Si `javascript_tool` bloquea una salida, quitar de ella las URL y los parámetros.
+Ni el asunto ni la vista previa deciden: un correo titulado como acuse de recibo o agradecimiento ("Gracias por postular a <empresa>", "Hemos recibido tu postulación", "Tu actualización de <empresa>") puede ser un rechazo. Abrir **todos** los correos de los resultados que sean de una empresa o portal con una postulación, también los que parezcan acuse de recibo, y leer el cuerpo completo, incluidos los mensajes posteriores del mismo hilo. Solo queda sin abrir la publicidad y las alertas de empleo. Antes de un clic o de escribir, tomar una captura. Si `javascript_tool` bloquea una salida, quitar de ella las URL y los parámetros.
 
 ## 3. Cruzar y clasificar
 
@@ -56,7 +56,7 @@ Cruzar por empresa **y cargo** con `postulaciones.csv` y `postulaciones/`. Si co
 - Primer contacto de entrevista, nueva etapa u oferta: avisar primero, con la fecha y hora si las hay.
 - Rechazo o proceso cerrado.
 - Paso pendiente (completar formulario, prueba, datos): decir si se pudo verificar que ya está hecho.
-- Acuse de recibo ("recibimos tu postulación", "se ha enviado tu solicitud"): es la confirmación de esa postulación. No es un evento, pero sí cambia la etapa (§4).
+- Acuse de recibo: el cuerpo, leído completo, solo dice que la postulación llegó; si en cualquier parte dice que no sigue en el proceso, es un rechazo aunque parta agradeciendo. Es la confirmación de esa postulación. No es un evento, pero sí cambia la etapa (§4).
 - Aviso de "vieron tu CV" o "tu candidatura avanzó" sin citación: mencionarlo; no es un evento ni cambia la etapa.
 - Fuera de lo postulado por el agente: mencionarlo en una línea si pide acción; no contarlo como resultado ni registrarlo.
 

@@ -71,8 +71,6 @@
 - [ ] **B66 · Conocer el formulario del portal nuevo de BancoEstado**: la fuente pasó a Trabajando.com y no se ha visto cómo se postula ahí. (I:3 C:2 H:4 → 1.73)
   - Claude: en la primera vacante que pase el ranking, recorrer el formulario y anotar lo aprendido en `laborum_trabajando.md`.
   - Usuario: iniciar sesión si el portal la pide.
-- [ ] **B67 · No pasar por alto rechazos con asunto de acuse de recibo**: un correo titulado como agradecimiento por postular era un rechazo y estuvo más de dos semanas sin registrar. (I:6 C:2 H:4 → 2.45)
-  - Claude: ajustar `revisar_correo` para abrir esos correos y decidir por el contenido, no por el asunto.
 
 ### Recordatorios
 
