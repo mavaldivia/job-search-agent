@@ -15,7 +15,7 @@ Lee `prechequeo.md` y ejecuta `carriles prechequeo` antes de abrir vacantes. Del
 - **Qué le pasas a cada subagente**: el ID de la oportunidad, el portal, la ruta de los datos, el `tabId` de su pestaña y la instrucción de leer `SKILL.md`, `subagente.md` y la ruta por etapas, con la guía del portal solo al llegar a §2 (carpeta de esta skill). Si la vacante anterior de ese portal dejó algo que sirve a la siguiente (por ejemplo «el envío exige que el usuario escriba el RUT»), una a tres líneas con eso. No le pegas reportes completos ni la conversación.
 - **Si un subagente se detiene por pausa** (CAPTCHA, login, 2FA, términos, bloqueo): no lanzas más vacantes de ese portal hasta que el usuario lo resuelva, y los demás portales siguen. En portales de riesgo alto con señal de bloqueo no se reintenta.
 
-- **Sin carril**: las vacantes de `sin_carril` (por ejemplo un portal corporativo sin fuente activa) se informan al usuario y no se postulan.
+- **Sin carril**: las vacantes de `sin_carril` (por ejemplo un portal corporativo sin fuente activa o una vacante bajo el umbral que rige en todo nivel) se informan al usuario y no se postulan.
 - **Varias vacantes de una misma empresa**: `carriles` cuenta las activas registradas, incluidas las `PREPARADA`, y reserva los cupos por orden del Top entre todos los portales. Informa las de `en_espera_empresa` y no lances subagentes para ellas. Si una reserva queda libre, recalcula el plan al terminar el lote. Al 75 % se mantiene la preferencia `sin_proceso_activo`. Solo ante una excepción expresa tramita la vacante indicada por separado según `preparar.md` §1 y `envio.md` §4.
 
 ## Al recibir los reportes

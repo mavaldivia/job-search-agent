@@ -325,3 +325,12 @@ def test_cli_rechaza_la_entrada_sin_cambios(raiz):
 
     assert resultado.returncode == 1
     assert resultado.stdout == "" and resultado.stderr.startswith("error:")
+
+
+def test_exigir_el_umbral_en_todo_nivel_deja_fuera_a_la_vacante_bajo_el(raiz):
+    configurar(raiz, 100)
+    id_ = vacante(raiz, 1, tengo=50, **EN_BAJO)
+
+    f = fila(simular(raiz, {"compuerta": {"umbral_match_en_todo_nivel": True}}), id_)
+
+    assert (f.actual.destino, f.hipotetica.destino) == ("auto", "fuera")

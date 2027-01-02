@@ -28,9 +28,6 @@
 
 > Objetivo: la versión mínima que haga el flujo completo con un usuario, subiendo la autonomía de forma gradual, antes de abrir el agente a más personas. Cada ítem espera a las decisiones y confirmaciones de las que depende.
 
-- [ ] **B61 · Postular solo con 60/60** [dep: B60, B68]: enviar solo a vacantes con 60 o más en «quiero» y en «tengo», en todo nivel de autonomía. (I:8 C:3 H:6 → 2.31)
-  - Claude: dejar los dos umbrales en 60 en la configuración del usuario 1 y que la condición rija también al 100 % (`agente0/autonomia.py`), con pruebas; actualizar las skills que describen el 100 %, `CLAUDE.md`, `docs/contexto_completo.md` y `docs/decisiones.md`.
-  - Estado (2027-01-02): el usuario aprobó los umbrales 60/60 y que rijan siempre, incluidas las corridas `/postular100`, como excepción a D12. No falta nada suyo. Los mensajes a contactos se separaron en B70.
 - [ ] **B70 · Escribirle a alguien de cada empresa postulada** [dep: B61]: un mensaje por cada vacante que pase el umbral. (I:7 C:2 H:5 → 2.96)
   - Claude: redactar el mensaje de cada contacto.
   - Usuario: aprobar cada mensaje antes de enviarlo.

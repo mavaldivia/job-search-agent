@@ -102,6 +102,15 @@ def planear(raiz: Path, ahora: datetime | None = None) -> PlanCarriles:
     por_portal: dict[str, Carril] = {}
     sin_carril: list[SinCarril] = []
 
+    def bajo_umbral(o: Oportunidad) -> bool:
+        if not config.compuerta.umbral_match_en_todo_nivel:
+            return False
+        resultado, detalle = autonomia.umbral(o, config.priorizacion)
+        if resultado == "cumple":
+            return False
+        sin_carril.append(SinCarril(id=o.id, motivo=f"umbral_match: {detalle}"))
+        return True
+
     def carril_para(o: Oportunidad) -> Carril | None:
         fuente = portal_de(o, lista)
         if fuente is None:
@@ -135,6 +144,8 @@ def planear(raiz: Path, ahora: datetime | None = None) -> PlanCarriles:
             sin_carril.append(SinCarril(id=o.id, motivo=f"la oportunidad está {o.estado}"))
         elif previa is not None:
             sin_carril.append(SinCarril(id=o.id, motivo=f"ya está {previa.estado}"))
+        elif bajo_umbral(o):
+            continue
         elif carril := carril_para(o):
             ocupadas = activas.setdefault(slug_empresa(o.empresa), [])
             if len(ocupadas) >= postulaciones.TOPE_ACTIVAS_POR_EMPRESA and not (
@@ -160,6 +171,8 @@ def planear(raiz: Path, ahora: datetime | None = None) -> PlanCarriles:
         if previa.estado == "PREPARADA":
             o = oportunidades.cargar(raiz, previa.id)
             if o.estado in ("CERRADO", "DESCARTADO"):
+                continue
+            if bajo_umbral(o):
                 continue
             if carril := carril_para(o):
                 carril.en_cola.append(VacanteCarril(id=o.id, empresa=o.empresa, cargo=o.cargo, url=o.url))

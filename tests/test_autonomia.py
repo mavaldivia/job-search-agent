@@ -8,7 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from agente0 import fuentes
-from agente0.autonomia import AutonomiaError, Juicios, SolicitudEnvio, evaluar, preparar_envio
+from agente0.autonomia import AutonomiaError, Juicios, SolicitudEnvio, aviso, evaluar, preparar_envio
 from agente0.configuracion import editar
 from agente0.datos import ARCHIVO_CONFIGURACION, ENV_VAR, REPO, crear_estructura
 from agente0.esquemas import Configuracion
@@ -553,3 +553,35 @@ def test_el_tope_levantado_en_la_configuracion_no_pide_repetirlo_en_los_juicios(
     editar(raiz, {"compuerta": {"empresas_sin_tope": {"ACME": "sin limite en Acme"}}})
 
     assert estado(evaluar(raiz, ids_[2], PORTAL_BAJO, JUICIOS), "tope_por_empresa") == "cumple"
+
+
+SIEMPRE = {"umbral_match_en_todo_nivel": True}
+
+
+@pytest.mark.parametrize("nivel", [0, 50, 75, 100])
+def test_el_umbral_en_todo_nivel_bloquea_bajo_cualquiera_de_los_dos_ejes(raiz, nivel):
+    configurar(raiz, nivel, SIEMPRE, umbrales={"tengo": 60, "quiero": 60})
+
+    for n, (tengo, quiero) in enumerate([(59, 90), (90, 59)], start=1):
+        decision = evaluar(raiz, vacante(raiz, n, tengo=tengo, quiero=quiero), PORTAL_BAJO, JUICIOS)
+
+        assert [c.resultado for c in decision.condiciones if c.nombre == "umbral_match"] == ["no_cumple"]
+        assert any(b.startswith("umbral_match") for b in decision.bloqueos)
+
+
+def test_el_umbral_en_todo_nivel_deja_pasar_el_borde_y_no_depende_de_las_preferencias(raiz):
+    configurar(raiz, 100, {**SIEMPRE, "condiciones_preferencia": []}, umbrales={"tengo": 60, "quiero": 60})
+
+    decision = evaluar(raiz, vacante(raiz, tengo=60, quiero=60), PORTAL_BAJO, JUICIOS)
+
+    assert estado(decision, "umbral_match") == "cumple"
+    assert decision.bloqueos == []
+
+
+def test_el_aviso_de_100_dice_que_el_umbral_sigue_rigiendo(raiz):
+    configurar(raiz, 0, SIEMPRE)
+
+    lineas = aviso(raiz, 100)
+
+    assert any(linea.startswith("Tampoco se envía bajo el umbral") for linea in lineas)
+    assert "umbral_match" not in next(linea for linea in lineas if linea.startswith("Dejan de regir"))

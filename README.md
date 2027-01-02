@@ -16,6 +16,7 @@ Agente que apoya y automatiza la búsqueda laboral de cualquier persona que quie
 
 - Veracidad: no se inventa experiencia, renta, certificaciones ni cifras.
 - Autonomía de 0 a 100 %: es delegación, no permisos. Ante CAPTCHA, fallas de login o preguntas sin evidencia, el agente pausa y pide intervención.
+- Cada usuario puede exigir que el umbral de match rija en todo nivel (`compuerta.umbral_match_en_todo_nivel`, apagado por defecto): bajo el umbral no se envía.
 - Nunca se reenvía una postulación ya completada sin instrucción expresa.
 - Cada envío guarda una instantánea inmutable de lo enviado.
 - Los datos de cada usuario están aislados; las credenciales nunca van en el repositorio.

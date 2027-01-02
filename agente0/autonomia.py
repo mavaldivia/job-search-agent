@@ -194,7 +194,7 @@ def _vigentes(
 
     tope = _tope_por_empresa(o, compuerta, todas, juicios)
 
-    return [
+    condiciones = [
         Condicion(nombre="vigencia_hoy", tipo="vigente", resultado=vigencia[0], detalle=vigencia[1]),
         Condicion(nombre="no_postulada_antes", tipo="vigente", resultado=antes[0], detalle=antes[1]),
         Condicion(nombre="empresa_no_excluida", tipo="vigente", resultado=empresa[0], detalle=empresa[1]),
@@ -202,6 +202,10 @@ def _vigentes(
         _juicio_bool("cv_auditado", juicios.cv_auditado),
         _juicio_bool("respuestas_documentadas", juicios.respuestas_documentadas),
     ]
+    if compuerta.umbral_match_en_todo_nivel:
+        resultado, detalle = umbral(o, prio)
+        condiciones.append(Condicion(nombre="umbral_match", tipo="vigente", resultado=resultado, detalle=detalle))
+    return condiciones
 
 
 def _juicio_bool(nombre: str, juicio: JuicioBool | None) -> Condicion:
@@ -223,12 +227,15 @@ def evaluar_preferencias(
     evaluadores = {
         "seniority": lambda: _seniority(o, juicios.seniority, compuerta.seniority_permitido),
         "ubicacion": lambda: _por_lista(juicios.ubicacion, compuerta.ubicaciones_permitidas, "ubicación"),
-        "umbral_match": lambda: _umbral(o, prio),
+        "umbral_match": lambda: umbral(o, prio),
         "sin_proceso_activo": lambda: _sin_proceso_activo(o, todas),
         "renta_minima": lambda: _renta(o, prio),
     }
     condiciones = []
     for nombre in CONDICIONES_PREFERENCIA:
+        # Como regla siempre vigente se evalúa una sola vez, en `_vigentes`.
+        if nombre == "umbral_match" and compuerta.umbral_match_en_todo_nivel:
+            continue
         if nombre not in compuerta.condiciones_preferencia:
             resultado, detalle = "no_aplica", "desactivada en la configuración"
         elif nivel == 100:
@@ -256,7 +263,7 @@ def _seniority(o: Oportunidad, juicio: JuicioValor | None, permitidos: list[str]
     return resultado, detalle
 
 
-def _umbral(o: Oportunidad, prio: Priorizacion) -> tuple[str, str]:
+def umbral(o: Oportunidad, prio: Priorizacion) -> tuple[str, str]:
     if o.evaluacion is None or set(o.evaluacion.criterios) != set(prio.criterios):
         return "no_evaluada", "la vacante no tiene una evaluación vigente"
     quiero, tengo, _, _ = puntuar(o, prio)
@@ -420,6 +427,13 @@ def aviso(raiz: Path, nivel: int) -> list[str]:
         "Siguen rigiendo en todo nivel: vigencia verificada hoy, vacante no postulada antes, empresa no excluida, "
         "CV auditado, respuestas documentadas y la pausa ante CAPTCHA, login, 2FA, términos o campos imposibles."
     )
-    if nivel == 100 and compuerta.condiciones_preferencia:
-        lineas.append(f"Dejan de regir: {', '.join(compuerta.condiciones_preferencia)}.")
+    siempre = compuerta.umbral_match_en_todo_nivel
+    if siempre:
+        umbrales = config.priorizacion.umbrales
+        lineas.append(
+            f"Tampoco se envía bajo el umbral de match: tengo {umbrales.tengo} y quiero {umbrales.quiero} como mínimo."
+        )
+    dejan = [c for c in compuerta.condiciones_preferencia if not (siempre and c == "umbral_match")]
+    if nivel == 100 and dejan:
+        lineas.append(f"Dejan de regir: {', '.join(dejan)}.")
     return lineas

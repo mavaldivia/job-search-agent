@@ -156,6 +156,10 @@ def _destino(
     compuerta = config.compuerta
     fuente = portal or _SIN_PORTAL
     nivel = autonomia.nivel_efectivo(config.autonomia, compuerta, fuente)
+    if compuerta.umbral_match_en_todo_nivel:
+        resultado, detalle = autonomia.umbral(o, config.priorizacion)
+        if resultado != "cumple":
+            return "fuera", [f"umbral_match: {detalle}"], nivel
     preferencias = autonomia.evaluar_preferencias(
         o, config.priorizacion, compuerta, todas, _juicios_supuestos(compuerta), nivel
     )

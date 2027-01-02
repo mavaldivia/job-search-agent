@@ -288,3 +288,15 @@ def test_el_tope_levantado_en_la_configuracion_reparte_la_tercera(raiz):
     plan = planear(raiz)
 
     assert [item.id for item in carril(plan, "Portal A").vacantes] == tres
+
+
+def test_con_el_umbral_en_todo_nivel_la_vacante_bajo_el_no_entra_a_un_carril(raiz):
+    configurar(raiz, 100, {"umbral_match_en_todo_nivel": True})
+    sobre = vacante(raiz, 1, "https://portal-a.example.com/1", tengo=80)
+    bajo = vacante(raiz, 2, "https://portal-a.example.com/2", tengo=50)
+    generar(raiz)
+
+    plan = planear(raiz)
+
+    assert [v.id for v in carril(plan, "Portal A").vacantes] == [sobre]
+    assert [(s.id, s.motivo.split(":")[0]) for s in plan.sin_carril] == [(bajo, "umbral_match")]

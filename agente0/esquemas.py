@@ -180,6 +180,8 @@ class Compuerta(BaseModel):
     portales_sin_limite_diario: list[str] = Field(default_factory=list)
     # Quitar una condición de la lista la desactiva; las reglas siempre vigentes de D12 no son configurables.
     condiciones_preferencia: list[CondicionPreferencia] = Field(default_factory=lambda: list(CONDICIONES_PREFERENCIA))
+    # Excepción a D12 a elección del usuario: `umbral_match` bloquea el envío en todo nivel, también al 100 %.
+    umbral_match_en_todo_nivel: bool = False
     # Una condición activa con lista vacía no se cumple nunca: sin configurar, nada se envía solo.
     seniority_permitido: list[str] = Field(default_factory=list)
     ubicaciones_permitidas: list[str] = Field(default_factory=list)

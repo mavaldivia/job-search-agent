@@ -875,3 +875,10 @@ Ninguna: D1 a D18 están cerradas (2026-11-15). Queda abierto el mecanismo de in
 - **BNE**: la fuente pasa a `https://bne.gob.cl`. Las fichas `/ofertas/<id>` responden en ambos dominios, así que se comparan como el mismo aviso (`url_canonica`). El ID sigue saliendo del enlace tal como llegó, para no cambiar los ya guardados; al registrar con el otro dominio se reutiliza el ID existente.
 - **Descartado**: reescribir los enlaces al normalizar el ID (cambiaba el ID de fichas guardadas en uno u otro dominio).
 - **Tope por empresa**: `compuerta.empresas_sin_tope` (empresa → palabras del usuario), por nombre exacto normalizado. Un nombre nuevo de un mismo grupo hay que sumarlo. No cambia la condición `sin_proceso_activo` del 75 %.
+
+## 2027-01-02 — Umbral de match en todo nivel de autonomía (B61)
+
+- **Elegido**: excepción a D12 aprobada por el usuario 1: solo se envía con 60 o más en «quiero» y en «tengo», en todo nivel y también en las corridas `/postular100`. Se implementa como opción `compuerta.umbral_match_en_todo_nivel`, apagada por defecto.
+- **Comportamiento**: bloquea como las reglas siempre vigentes (no basta aprobar el envío); los carriles dejan esas vacantes en `sin_carril` y la simulación las marca `fuera`.
+- **Descartado**: fijarlo para todos los usuarios; dejarlo como motivo de aprobación (bajo el 75 % no cambiaba nada); un permiso por vacante para saltarlo, que nadie pidió.
+- **Para reabrir**: si pasan tan pocas vacantes que no se sostiene el ritmo de postulación, o al medir la tasa de contacto con el umbral nuevo.
